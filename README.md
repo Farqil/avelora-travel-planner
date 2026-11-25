@@ -7,6 +7,7 @@ Web-based trip planner and budget tool. No AI. No API integration yet.
 npm install
 npm run dev      # development
 npm run build    # type-check + production build into dist/
+npm test         # unit tests for budget and trip logic (Vitest)
 ```
 
 ## Structure
