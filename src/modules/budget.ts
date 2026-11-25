@@ -21,6 +21,6 @@ export function calculate(plan: Plan): BudgetResult {
   const total = round2(transport + extras)
   const budget = parseAmount(plan.budget)
   const remaining = budget === null ? null : round2(budget - total)
-  const percentUsed = budget && budget > 0 ? Math.min(100, (total / budget) * 100) : 0
+  const percentUsed = budget && budget > 0 ? Math.min(100, round2((total / budget) * 100)) : 0
   return { transport, extras, total, budget, remaining, percentUsed }
 }

@@ -24,11 +24,16 @@ export const parseTravelers = (v: string): number => {
   return n > 0 && n <= 50 ? n : 0
 }
 
+/** Today's date as YYYY-MM-DD in the user's local time zone. */
+export const todayISO = (): string =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
 /** Returns an error message, or '' when the trip fields are valid. */
 export function validateTrip(p: Plan): string {
   if (!p.from.trim() || !p.to.trim()) return 'Enter both a departure and a destination.'
   if (!parseTravelers(p.travelers)) return 'Enter between 1 and 50 travelers.'
   if (!p.departDate) return 'Choose a departure date.'
+  if (p.departDate < todayISO()) return 'The departure date is in the past.'
   if (p.tripType === 'round') {
     if (!p.returnDate) return 'Choose a return date for a round trip.'
     if (p.returnDate < p.departDate) return 'The return date must be on or after the departure date.'

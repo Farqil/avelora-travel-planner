@@ -1,4 +1,5 @@
 import type { Plan } from '../types'
+import { todayISO } from '../modules/trip'
 
 interface Props {
   plan: Plan
@@ -34,7 +35,7 @@ export default function TripSection({ plan, error, onChange }: Props) {
           </div>
         </div>
         <label>Departure date
-          <input type="date" value={plan.departDate} onChange={(e) => onChange({ departDate: e.target.value })} />
+          <input type="date" value={plan.departDate} min={todayISO()} onChange={(e) => onChange({ departDate: e.target.value })} />
         </label>
         {plan.tripType === 'round' && (
           <label>Return date

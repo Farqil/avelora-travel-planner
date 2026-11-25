@@ -95,3 +95,13 @@ details li{margin-bottom:8px}
   body{background:#fff;color:#000}
   main>section,main>section.dark{background:#fff;color:#000;border:1px solid #000}
   .dark .sum dt{color:#333}.dark .bar i{background:#000}}
+
+/* Feature refinements */
+.amt{display:block;font-weight:400;color:var(--muted);font-size:.82rem;margin-top:4px;min-height:1.3em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sortbar{display:flex;justify-content:flex-end;margin-top:12px}
+.sortbar label{display:flex;gap:10px;align-items:center}.sortbar select{width:auto;margin:0}
+button.link.edit{color:var(--head)}
+.tag.low{border-color:var(--brass);color:var(--ink);margin-left:6px}
+.missing{margin-top:16px;font-size:.92rem;color:var(--muted)}
+.missing ul{margin:4px 0 0;padding-left:20px}
