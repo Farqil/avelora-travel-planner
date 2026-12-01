@@ -26,7 +26,7 @@ The API is served under `/api`. Initial endpoints:
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/refresh`
-- `POST /api/auth/logout` (requires a bearer access token)
+- `POST /api/auth/logout` — revokes the refresh token from the cookie and clears the cookie; works without a valid access token
 - `GET /api/auth/me` (requires a bearer access token)
 - `GET /api/trips?page=1&limit=10&search=Kyoto&status=UPCOMING` — paginated, owner-scoped list with search and status filter (requires a bearer access token)
 - `POST /api/trips` — create a trip with `{ "title": "Summer in Kyoto" }`
