@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currencyCode, emptyPlan, formatMoney, parseAmount, parseTravelers, validateTrip } from './trip'
+import { allowsPastDeparture, currencyCode, emptyPlan, formatMoney, parseAmount, parseTravelers, validateTrip } from './trip'
 
 const ok = { ...emptyPlan, from: 'A', to: 'B', departDate: '2099-01-01', returnDate: '2099-01-05' }
 
@@ -12,6 +12,13 @@ describe('validateTrip', () => {
   })
   it('rejects a past departure date', () => {
     expect(validateTrip({ ...ok, departDate: '2000-01-01' })).toMatch(/past/)
+  })
+  it('accepts a past departure for trips that have started or finished', () => {
+    const past = { ...ok, departDate: '2000-01-01', returnDate: '2000-01-05' }
+    expect(validateTrip(past, { allowPastDeparture: true })).toBe('')
+    expect(allowsPastDeparture('ONGOING')).toBe(true)
+    expect(allowsPastDeparture('COMPLETED')).toBe(true)
+    expect(allowsPastDeparture('UPCOMING')).toBe(false)
   })
   it('requires a valid return date only for round trips', () => {
     expect(validateTrip({ ...ok, returnDate: '' })).not.toBe('')

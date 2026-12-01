@@ -5,9 +5,11 @@ interface Props {
   plan: Plan
   error: string
   onChange: (patch: Partial<Plan>) => void
+  /** Ongoing or completed trips may keep a departure date in the past. */
+  allowPastDeparture: boolean
 }
 
-export default function TripSection({ plan, error, onChange }: Props) {
+export default function TripSection({ plan, error, onChange, allowPastDeparture }: Props) {
   return (
     <section id="trip-details">
       <h2>Trip</h2>
@@ -35,7 +37,7 @@ export default function TripSection({ plan, error, onChange }: Props) {
           </div>
         </div>
         <label>Departure date
-          <input type="date" value={plan.departDate} min={todayISO()} onChange={(e) => onChange({ departDate: e.target.value })} />
+          <input type="date" value={plan.departDate} min={allowPastDeparture ? undefined : todayISO()} onChange={(e) => onChange({ departDate: e.target.value })} />
         </label>
         {plan.tripType === 'round' && (
           <label>Return date

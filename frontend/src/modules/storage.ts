@@ -7,30 +7,34 @@ export interface SavedPlan {
 }
 
 /**
- * Persistence is async so a remote, account-based implementation (login) can
- * replace LocalTripStorage later without touching the UI.
+ * The plan saved in this browser by the pre-account version of Avelora.
+ * It is imported into the user's account once, then removed, so it is not
+ * copied into every new trip (or into another account on the same browser).
  */
-export interface TripStorage {
-  load(): Promise<SavedPlan | null>
-  save(plan: Plan): Promise<SavedPlan>
-}
-
 const KEY = 'avelora.trip.v2'
 
-export const localTripStorage: TripStorage = {
-  async load() {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return null
-    const data = JSON.parse(raw) as SavedPlan
-    if (data?.version !== 1 || !data.plan || !Array.isArray(data.plan.options)) {
-      throw new Error('Saved data is not in a supported format.')
+export const legacyTripStorage = {
+  /** Returns the legacy plan, or null when there is none or it cannot be read. */
+  load(): SavedPlan | null {
+    try {
+      const raw = localStorage.getItem(KEY)
+      if (!raw) return null
+      const data = JSON.parse(raw) as SavedPlan
+      if (data?.version !== 1 || !data.plan || !Array.isArray(data.plan.options)) {
+        this.clear() // unreadable data would never import; drop it
+        return null
+      }
+      if (!Array.isArray(data.plan.extras)) data.plan.extras = []
+      return data
+    } catch {
+      return null
     }
-    if (!Array.isArray(data.plan.extras)) data.plan.extras = []
-    return data
   },
-  async save(plan) {
-    const saved: SavedPlan = { version: 1, savedAt: new Date().toISOString(), plan }
-    localStorage.setItem(KEY, JSON.stringify(saved))
-    return saved
+  clear(): void {
+    try {
+      localStorage.removeItem(KEY)
+    } catch {
+      // Storage may be unavailable (private mode, blocked site data).
+    }
   },
 }

@@ -34,11 +34,15 @@ export class AuthController {
     return this.publicResult(result)
   }
 
-  @UseGuards(JwtAuthGuard)
+  // Uses the refresh cookie rather than the access token, so signing out still
+  // works (and the cookie is still cleared) after the access token has expired.
   @Post('logout')
-  async logout(@Req() request: AuthenticatedRequest, @Res({ passthrough: true }) response: Response) {
-    await this.auth.logout(request.user.sub)
-    response.clearCookie(REFRESH_COOKIE, this.cookieOptions())
+  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    try {
+      await this.auth.logout(request.cookies?.[REFRESH_COOKIE])
+    } finally {
+      response.clearCookie(REFRESH_COOKIE, this.cookieOptions())
+    }
     return { message: 'Logged out.' }
   }
 

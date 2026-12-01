@@ -1,17 +1,19 @@
 import type { Plan } from '../types'
 import { calculate } from '../modules/budget'
-import { formatMoney, parseTravelers, validateTrip } from '../modules/trip'
+import { formatMoney, parseTravelers } from '../modules/trip'
 import { SOURCE_LABEL } from '../modules/transport'
 
 interface Props {
   plan: Plan
+  /** The trip-details validation message, or '' when the details are complete. */
+  tripIssue: string
   status: string
   onSave: () => void
   onLoad: () => void
   onReset: () => void
 }
 
-export default function SummarySection({ plan, status, onSave, onLoad, onReset }: Props) {
+export default function SummarySection({ plan, tripIssue, status, onSave, onLoad, onReset }: Props) {
   const c = calculate(plan)
   const money = (v: number) => formatMoney(v, plan.currency)
   const option = plan.options.find((o) => o.id === plan.selectedId)
@@ -19,7 +21,7 @@ export default function SummarySection({ plan, status, onSave, onLoad, onReset }
     ? plan.departDate + (plan.tripType === 'round' && plan.returnDate ? ` to ${plan.returnDate}` : ' (one way)')
     : 'Not set'
   const missing = [
-    validateTrip(plan),
+    tripIssue,
     option ? '' : 'Select a transportation option.',
     c.budget === null ? 'Enter your total budget to see the remaining amount.' : '',
   ].filter(Boolean)

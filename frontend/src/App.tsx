@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Plan } from './types'
-import { emptyPlan, validateTrip } from './modules/trip'
-import { localTripStorage } from './modules/storage'
+import { allowsPastDeparture, emptyPlan, validateTrip } from './modules/trip'
+import { legacyTripStorage } from './modules/storage'
 import { AuthProvider, useAuth } from './auth/auth-context'
 import AuthScreen from './components/AuthScreen'
 import TripDashboard from './components/TripDashboard'
@@ -20,6 +20,7 @@ interface SelectedTrip extends TripSummary {
 }
 
 interface TripDetail extends TripSummary {
+  status: string
   planData: Plan | null
   updatedAt: string
 }
@@ -67,6 +68,9 @@ function PlannerApp({ request, displayName, trip, onBack, onLogout }: {
   const [tripError, setTripError] = useState('')
   const [status, setStatus] = useState('Loading trip…')
   const [notice, setNotice] = useState('')
+  const [tripStatus, setTripStatus] = useState<string | null>(null)
+  const validationOptions = { allowPastDeparture: allowsPastDeparture(tripStatus) }
+  const validate = () => validateTrip(plan, validationOptions)
 
   const change = (patch: Partial<Plan>) => {
     setPlan((current) => ({ ...current, ...patch }))
@@ -78,18 +82,22 @@ function PlannerApp({ request, displayName, trip, onBack, onLogout }: {
       const response = await request(`/api/trips/${trip.id}`)
       if (!response.ok) throw new Error('Could not load trip.')
       const detail = await response.json() as TripDetail
+      setTripStatus(detail.status)
       if (detail.planData && typeof detail.planData === 'object') {
         setPlan({ ...emptyPlan, ...detail.planData })
         setStatus(`Loaded plan updated ${new Date(detail.updatedAt).toLocaleString()}.`)
         return
       }
 
-      const legacy = await localTripStorage.load()
+      // A plan from the pre-account version of Avelora is imported into the
+      // first empty trip opened, then removed from the browser.
+      const legacy = legacyTripStorage.load()
       if (legacy) {
         const imported = await request(`/api/trips/${trip.id}/plan`, {
           method: 'PUT', body: JSON.stringify({ plan: legacy.plan }),
         })
         if (!imported.ok) throw new Error('Could not import the browser trip.')
+        legacyTripStorage.clear()
         const saved = await imported.json() as SavedPlanResponse
         setPlan({ ...emptyPlan, ...saved.plan })
         setStatus('Imported your saved browser trip into this trip.')
@@ -103,7 +111,7 @@ function PlannerApp({ request, displayName, trip, onBack, onLogout }: {
   }
 
   const save = async () => {
-    const error = validateTrip(plan)
+    const error = validate()
     setTripError(error)
     if (error) return window.scrollTo({ top: 0, behavior: 'smooth' })
     try {
@@ -141,10 +149,10 @@ function PlannerApp({ request, displayName, trip, onBack, onLogout }: {
       <nav className="workspace-nav" aria-label="Workspace sections">
         <a href="#trip-details">Trip details</a><a href="#transport">Transport</a><a href="#budget">Budget</a><a href="#summary">Summary</a>
       </nav>
-      <TripSection plan={plan} error={tripError} onChange={change} />
-      <TransportSection plan={plan} onChange={change} validate={() => validateTrip(plan)} onTripError={setTripError} onNotice={(message) => { setNotice(message); setTimeout(() => setNotice(''), 2500) }} />
+      <TripSection plan={plan} error={tripError} onChange={change} allowPastDeparture={validationOptions.allowPastDeparture} />
+      <TransportSection plan={plan} onChange={change} validate={validate} onTripError={setTripError} onNotice={(message) => { setNotice(message); setTimeout(() => setNotice(''), 2500) }} />
       <BudgetSection plan={plan} onChange={change} />
-      <SummarySection plan={plan} status={status} onSave={save} onLoad={load} onReset={reset} />
+      <SummarySection plan={plan} tripIssue={validate()} status={status} onSave={save} onLoad={load} onReset={reset} />
       <details>
         <summary>Data sources and limitations</summary>
         <ul>

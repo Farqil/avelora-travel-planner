@@ -72,8 +72,35 @@ export class AuthService {
     return this.issueTokens(user)
   }
 
-  async logout(userId: string): Promise<void> {
-    await this.prisma.user.update({ where: { id: userId }, data: { refreshTokenHash: null } })
+  /**
+   * Revokes the refresh token in the cookie, if it is still the user's current one.
+   * Idempotent: a missing, malformed or already-revoked token is not an error.
+   */
+  async logout(rawRefreshToken: string | undefined): Promise<void> {
+    if (!rawRefreshToken) return
+
+    let payload: JwtPayload
+    try {
+      payload = await this.jwt.verifyAsync<JwtPayload>(rawRefreshToken, {
+        secret: this.requiredSecret('JWT_REFRESH_SECRET'),
+        ignoreExpiration: true,
+      })
+    } catch {
+      return
+    }
+    if (payload.tokenUse !== 'refresh' || !payload.sub) return
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { refreshTokenHash: true },
+    })
+    if (!user?.refreshTokenHash || !(await argon2.verify(user.refreshTokenHash, rawRefreshToken))) return
+
+    // Only clear the hash if it has not been rotated by a concurrent refresh meanwhile.
+    await this.prisma.user.updateMany({
+      where: { id: payload.sub, refreshTokenHash: user.refreshTokenHash },
+      data: { refreshTokenHash: null },
+    })
   }
 
   async getProfile(userId: string): Promise<SafeUser> {
