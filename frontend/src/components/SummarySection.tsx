@@ -38,7 +38,7 @@ export default function SummarySection({ plan, status, onSave, onLoad, onReset }
   ]
 
   return (
-    <section className="dark">
+    <section className="dark" id="summary">
       <h2>Summary</h2>
       <dl className="sum">
         {rows.map(([k, v]) => (<div key={k} className="sumrow"><dt>{k}</dt><dd>{v}</dd></div>))}

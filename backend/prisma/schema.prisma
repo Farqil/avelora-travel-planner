@@ -1,0 +1,50 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TripStatus {
+  DRAFT
+  PLANNING
+  UPCOMING
+  ONGOING
+  COMPLETED
+}
+
+model User {
+  id               String   @id @default(uuid()) @db.Uuid
+  email            String   @unique @db.VarChar(254)
+  displayName      String   @db.VarChar(80)
+  passwordHash     String
+  refreshTokenHash String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  ownedTrips       Trip[]   @relation("TripOwner")
+
+  @@map("users")
+}
+
+model Trip {
+  id          String     @id @default(uuid()) @db.Uuid
+  ownerId     String     @db.Uuid
+  title       String     @db.VarChar(120)
+  status      TripStatus @default(DRAFT)
+  origin      String?    @db.VarChar(120)
+  destination String?    @db.VarChar(120)
+  departDate  DateTime?  @db.Date
+  returnDate  DateTime?  @db.Date
+  travelers   Int        @default(1)
+  currency    String     @default("IDR") @db.VarChar(3)
+  planData    Json?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  owner       User       @relation("TripOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, updatedAt])
+  @@map("trips")
+}

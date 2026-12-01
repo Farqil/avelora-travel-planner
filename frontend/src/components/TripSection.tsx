@@ -9,7 +9,7 @@ interface Props {
 
 export default function TripSection({ plan, error, onChange }: Props) {
   return (
-    <section>
+    <section id="trip-details">
       <h2>Trip</h2>
       <p className="hint">Type any city or station name.</p>
       <div className="grid">

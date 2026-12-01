@@ -1,0 +1,214 @@
+Avelora — App & User Requirements
+Product Requirements Draft · Version 1.0
+
+Tagline: Beyond Every Destination.
+
+Product concept: Avelora adalah platform perencanaan perjalanan yang memungkinkan pengguna membuat, mengelola, dan merencanakan perjalanan secara kolaboratif, termasuk itinerary, akomodasi, transportasi, serta keuangan perjalanan.
+1. App Requirements
+App Requirements menjelaskan fitur dan kemampuan yang harus disediakan oleh aplikasi.
+A. Account & User Management
+ID	Requirement	Description
+AR-01	User Registration	Aplikasi menyediakan fitur pendaftaran akun.
+AR-02	User Login	Pengguna dapat masuk ke akun.
+AR-03	User Profile	Setiap pengguna memiliki profil berisi informasi pribadi.
+AR-04	Unique User ID	Setiap pengguna memiliki ID unik yang berbeda dari email atau username.
+AR-05	User Authentication	Aplikasi memverifikasi identitas pengguna sebelum mengakses fitur privat.
+
+B. Dashboard & Trip Management
+ID	Requirement	Description
+AR-06	Home Page	Aplikasi menyediakan halaman utama setelah pengguna login.
+AR-07	Trip Dashboard	Aplikasi menampilkan daftar perjalanan yang dibuat atau diikuti pengguna.
+AR-08	Create Trip	Pengguna dapat membuat perjalanan baru.
+AR-09	Edit Trip	Pengguna dapat mengubah informasi perjalanan.
+AR-10	Delete Trip	Pengguna dapat menghapus perjalanan sesuai hak aksesnya.
+AR-11	Trip Status	Perjalanan memiliki status Draft, Planning, Upcoming, Ongoing, atau Completed.
+AR-12	Trip Detail	Aplikasi menyediakan halaman khusus untuk mengelola setiap perjalanan.
+
+C. Collaborative Trip Management
+ID	Requirement	Description
+AR-13	Invite User	Pengguna dapat mengundang pengguna Avelora lainnya ke dalam perjalanan.
+AR-14	Guest Participant	Pengguna dapat menambahkan peserta yang belum memiliki akun.
+AR-15	Member Management	Aplikasi menampilkan seluruh peserta perjalanan.
+AR-16	Role Management	Aplikasi mendukung peran Owner, Editor, dan Viewer.
+AR-17	Shared Editing	Beberapa pengguna dapat mengelola informasi perjalanan bersama-sama.
+AR-18	Activity Log	Aplikasi dapat mencatat aktivitas perubahan dalam perjalanan.
+
+D. Destination & Travel Information
+ID	Requirement	Description
+AR-19	Origin Selection	Pengguna dapat menentukan lokasi keberangkatan.
+AR-20	Destination Selection	Pengguna dapat mencari dan menentukan destinasi berdasarkan kota atau negara.
+AR-21	Travel Date	Pengguna dapat menentukan tanggal keberangkatan dan kepulangan.
+AR-22	Transportation Options	Aplikasi menyediakan pilihan transportasi.
+AR-23	Transportation Price	Aplikasi dapat menampilkan harga atau estimasi biaya transportasi.
+AR-24	Accommodation Options	Aplikasi menyediakan pilihan akomodasi.
+AR-25	Accommodation Price	Aplikasi dapat menampilkan harga atau estimasi biaya akomodasi.
+AR-26	Place Recommendations	Aplikasi menyediakan rekomendasi tempat wisata, restoran, dan tempat menarik lainnya.
+
+E. Itinerary Management
+ID	Requirement	Description
+AR-27	Itinerary Builder	Pengguna dapat menyusun jadwal perjalanan.
+AR-28	Daily Schedule	Itinerary dapat diatur berdasarkan hari dan tanggal.
+AR-29	Activity Details	Pengguna dapat menambahkan nama tempat, deskripsi, waktu, dan estimasi biaya aktivitas.
+AR-30	Itinerary Editing	Peserta dengan izin yang sesuai dapat mengubah itinerary.
+AR-31	Itinerary Export	Pengguna dapat menghasilkan dokumen itinerary.
+
+F. Budget & Financial Management
+Bagian ini mengikuti konsep yang kamu jelaskan: setiap orang mempunyai target anggaran masing-masing.
+ID	Requirement	Description
+AR-32	Personal Budget	Pengguna dapat menentukan target anggaran perjalanan per orang.
+AR-33	Budget Breakdown	Aplikasi dapat membagi anggaran per orang ke dalam kategori seperti transportasi, akomodasi, makanan, dan aktivitas.
+AR-34	Estimated Cost	Aplikasi menghitung estimasi pengeluaran per orang berdasarkan rencana perjalanan.
+AR-35	Budget Monitoring	Aplikasi membandingkan estimasi biaya dan target anggaran masing-masing orang.
+AR-36	Contribution Tracking	Aplikasi mencatat jumlah uang yang disiapkan atau disetorkan setiap peserta.
+AR-37	Expense Tracking	Pengguna dapat mencatat pengeluaran aktual selama perjalanan.
+AR-38	Expense Sharing	Pengeluaran dapat ditandai sebagai pengeluaran pribadi atau bersama.
+AR-39	Expense Distribution	Aplikasi dapat menghitung pembagian biaya bersama kepada peserta yang terkait.
+AR-40	Financial Summary	Aplikasi menampilkan ringkasan keuangan setiap peserta dan perjalanan.
+AR-41	Settlement Calculation	Aplikasi dapat menghitung siapa yang perlu membayar atau menerima penggantian uang.
+
+G. Travel Workspace
+ID	Requirement	Description
+AR-42	Shared Notes	Pengguna dapat menambahkan catatan perjalanan.
+AR-43	Packing Checklist	Pengguna dapat membuat daftar barang yang perlu dibawa.
+AR-44	Document Generation	Aplikasi dapat menghasilkan dokumen perjalanan.
+AR-45	PDF Export	Pengguna dapat mengunduh dokumen perjalanan dalam format PDF.
+AR-46	Notifications	Aplikasi dapat memberikan notifikasi terkait undangan dan perubahan perjalanan.
+
+H. Future Enhancement
+ID	Requirement	Description
+AR-47	AI Travel Assistant	AI membantu pengguna merencanakan perjalanan.
+AR-48	AI Itinerary Recommendation	AI memberikan rekomendasi itinerary berdasarkan preferensi pengguna.
+AR-49	AI Budget Recommendation	AI memberikan saran anggaran berdasarkan destinasi dan rencana perjalanan.
+AR-50	Voting System	Peserta dapat melakukan voting untuk menentukan destinasi, hotel, atau aktivitas.
+AR-51	Multi-Currency Support	Aplikasi mendukung berbagai mata uang.
+
+Requirement tambahan
+ID	Requirement
+AR-52	Guest Account Integration — Guest Participant dapat dihubungkan dengan akun Avelora setelah mendaftar.
+AR-53	Participant Data Migration — Data guest sebelumnya tetap tersimpan dan terhubung ke akun baru.
+AR-54	Duplicate Prevention — Sistem mencegah terbentuknya peserta duplikat ketika proses integrasi dilakukan.
+
+2. User Requirements
+User Requirements menjelaskan kebutuhan dari sudut pandang pengguna, yaitu apa yang ingin mereka lakukan ketika menggunakan Avelora.
+ID	User Requirement
+UR-01	Sebagai pengguna, saya ingin membuat akun agar dapat menggunakan Avelora.
+UR-02	Sebagai pengguna, saya ingin login agar dapat mengakses perjalanan saya.
+UR-03	Sebagai pengguna, saya ingin melihat seluruh perjalanan saya dalam satu dashboard.
+UR-04	Sebagai pengguna, saya ingin membuat perjalanan baru dengan menentukan judul perjalanan.
+UR-05	Sebagai pengguna, saya ingin mengundang teman agar dapat merencanakan perjalanan bersama.
+UR-06	Sebagai pengguna, saya ingin menambahkan teman yang belum memiliki akun Avelora sebagai peserta perjalanan.
+UR-07	Sebagai pemilik perjalanan, saya ingin mengatur hak akses peserta.
+UR-08	Sebagai peserta perjalanan, saya ingin melihat informasi perjalanan yang dibagikan kepada saya.
+UR-09	Sebagai pengguna, saya ingin menentukan lokasi keberangkatan dan destinasi perjalanan.
+UR-10	Sebagai pengguna, saya ingin menentukan tanggal keberangkatan dan kepulangan.
+UR-11	Sebagai pengguna, saya ingin membandingkan pilihan transportasi dan harganya.
+UR-12	Sebagai pengguna, saya ingin melihat pilihan akomodasi dan estimasi harganya.
+UR-13	Sebagai pengguna, saya ingin mendapatkan rekomendasi tempat wisata dan aktivitas.
+UR-14	Sebagai pengguna, saya ingin membuat itinerary berdasarkan hari perjalanan.
+UR-15	Sebagai pengguna, saya ingin menentukan target anggaran pribadi untuk perjalanan.
+UR-16	Sebagai pengguna, saya ingin mengetahui estimasi biaya perjalanan saya berdasarkan itinerary yang dibuat.
+UR-17	Sebagai pengguna, saya ingin mengetahui apakah rencana perjalanan saya masih sesuai dengan anggaran pribadi.
+UR-18	Sebagai peserta, saya ingin mencatat uang yang telah saya siapkan atau setorkan untuk perjalanan.
+UR-19	Sebagai peserta, saya ingin mencatat pengeluaran aktual selama perjalanan.
+UR-20	Sebagai peserta, saya ingin mengetahui pembagian pengeluaran bersama.
+UR-21	Sebagai peserta, saya ingin melihat ringkasan keuangan pribadi dan perjalanan.
+UR-22	Sebagai peserta, saya ingin mengetahui apakah saya masih perlu membayar atau menerima penggantian uang dari peserta lain.
+UR-23	Sebagai pengguna, saya ingin membuat checklist barang bawaan.
+UR-24	Sebagai pengguna, saya ingin menyimpan catatan dan dokumen perjalanan.
+UR-25	Sebagai pengguna, saya ingin mengekspor itinerary dan dokumen perjalanan ke PDF.
+UR-26	Sebagai pengguna, saya ingin mendapatkan notifikasi ketika terdapat undangan atau perubahan penting dalam perjalanan.
+UR-27	Sebagai pengguna, saya ingin mendapatkan rekomendasi perjalanan dari AI di masa mendatang.
+UR-28 — Sebagai Guest Participant, saya ingin menghubungkan data partisipasi perjalanan saya dengan akun Avelora yang baru saya buat agar riwayat perjalanan dan informasi keuangan saya tetap tersimpan.
+
+3. Penjelasan Sistem Anggaran Per Orang
+Ini bagian penting karena akan memengaruhi database, perhitungan, dan desain dashboard Avelora.
+
+Ada tiga konsep yang perlu dipisahkan:
+1. Personal Budget: target maksimal atau target ideal pengeluaran setiap orang.
+2. Contribution: uang yang disiapkan atau disetorkan setiap orang.
+3. Expense: uang yang benar-benar dikeluarkan selama perjalanan.
+Misalnya, ada empat orang yang melakukan perjalanan bersama.
+Contoh: Personal Budget
+
+Seluruh angka hanya ilustrasi.
+Peserta	Target anggaran
+Andi	Rp3.000.000
+Budi	Rp2.500.000
+Citra	Rp3.500.000
+Dinda	Rp2.000.000
+
+
+Total target anggaran kelompok
+Rp11.000.000
+
+Total tersebut merupakan hasil penjumlahan target anggaran individu, bukan anggaran yang ditetapkan untuk seluruh perjalanan.
+
+Contoh pembagian biaya
+Misalnya biaya perjalanan terdiri dari:
+Pengeluaran	Biaya
+Transportasi bersama	Rp4.000.000
+Penginapan bersama	Rp2.000.000
+Makanan pribadi	Rp1.000.000
+Aktivitas pribadi	Rp500.000
+
+Untuk biaya bersama, aplikasi harus bisa menentukan siapa saja yang ikut menanggung biaya tersebut.
+
+Contoh:
+- Transportasi Rp4.000.000 dibagi empat orang = Rp1.000.000/orang.
+- Penginapan Rp2.000.000 dibagi empat orang = Rp500.000/orang.
+- Makanan dan aktivitas dicatat sesuai pengeluaran masing-masing.
+Maka estimasi biaya masing-masing orang bisa berbeda jika pengeluaran pribadinya berbeda.
+
+Hal penting: Avelora tidak boleh hanya membagi total biaya perjalanan dengan jumlah peserta. Aplikasi harus memperhitungkan pembagian biaya bersama dan pengeluaran pribadi.
+4. Gambaran halaman utama aplikasi
+Berikut gambaran struktur navigasi yang bisa menjadi dasar UI/UX Avelora.
+AVELORA
+App structure
+
+MAIN NAVIGATION
+Home
+
+Overview dan aktivitas
+
+
+My Trips
+
+Daftar perjalanan
+
+
+Invitations
+
+Undangan perjalanan
+
+
+Profile
+
+Pengaturan akun
+
+
+
+
+TRIP WORKSPACE
+- Trip Overview — informasi umum perjalanan dan peserta.
+- Travel Details — destinasi, tanggal, transportasi, akomodasi.
+- Itinerary — jadwal kegiatan per hari.
+- Budget — target anggaran per orang dan estimasi biaya.
+- Expenses — pencatatan pengeluaran dan pembagian biaya.
+- Contributions — uang yang disiapkan setiap peserta.
+- Documents — catatan, checklist, dan dokumen perjalanan.
+- Members — peserta dan hak akses.
+
+5. Prioritas Pengembangan
+Menurutku, semua fitur di atas tidak perlu dibuat sekaligus. Agar proyek Avelora realistis untuk dikembangkan, kita bisa membaginya menjadi beberapa tahap.
+Tahap	Fokus	Fitur
+1	Foundation	Register, login, profile, database
+2	Trip Management	Dashboard, create trip, edit trip
+3	Collaboration	Invite, guest participants, roles
+4	Travel Planning	Destination, dates, transport, accommodation
+5	Itinerary	Itinerary builder, place recommendations
+6	Financial	Personal budget, contributions, expenses
+7	Workspace	Checklist, notes, PDF export
+8	Enhancement	Notifications, voting, activity log
+9	AI	AI travel assistant dan rekomendasi
+
+Untuk versi MVP, aku menyarankan tahap 1–6 sebagai fokus awal, dengan fitur yang masih sederhana terlebih dahulu. Fitur AI, voting, dan integrasi harga real-time bisa menyusul.

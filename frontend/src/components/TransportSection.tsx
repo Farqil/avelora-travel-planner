@@ -72,7 +72,7 @@ export default function TransportSection({ plan, onChange, validate, onTripError
   }
 
   return (
-    <section>
+    <section id="transport">
       <h2>Transportation</h2>
       <p className="note"><strong>No live prices.</strong> Avelora has no provider connection yet, so it cannot show real-time prices or availability. Use the provider links to check current fares, then enter the quote you find below. Each option is labeled with where its price came from.</p>
       <div className="prov">

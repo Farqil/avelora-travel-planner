@@ -3,7 +3,7 @@
 | Source | What it provides | Limitations |
 |---|---|---|
 | User input | All prices in the MVP | Not verified by Avelora. "Real-time" and "Indicative" are labels the user chooses. |
-| Sample provider (`src/modules/transport.ts`) | Three invented demo options | Not real fares. Always labeled "Sample". |
+| Sample provider (`frontend/src/modules/transport.ts`) | Three invented demo options | Not real fares. Always labeled "Sample". |
 | Google Flights, Rome2Rio, Omio links | Outbound search pages | Prefill is not guaranteed. Prices are NOT imported. |
 | Browser localStorage | Saved plan | Per browser and device only. Cleared with site data. |
 

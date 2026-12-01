@@ -1,28 +1,39 @@
-# Avelora (MVP)
+# Avelora
 
-Web-based trip planner and budget tool. No AI. No API integration yet.
+A travel planning application with a React frontend and a NestJS REST API.
 
-## Run
+## Project layout
+
+```text
+frontend/   React, Vite, and TypeScript application
+backend/    NestJS API, PostgreSQL schema, and Prisma migrations
+docs/       Product requirements, design notes, and data-source notes
 ```
+
+## Run locally
+
+Use two terminals from the repository root.
+
+### 1. Start the API and database
+
+```powershell
+cd backend
 npm install
-npm run dev      # development
-npm run build    # type-check + production build into dist/
-npm test         # unit tests for budget and trip logic (Vitest)
+npm run setup:env
+npm run db:up
+npm run prisma:generate
+npm run prisma:migrate
+npm run start:dev
 ```
 
-## Structure
-```
-src/
-  types.ts               shared types (Plan, TransportOption, PriceSource)
-  modules/
-    trip.ts              defaults, validation, parsing, money formatting
-    budget.ts            calculation: total = price per person x travelers + extras
-    transport.ts         PriceProvider interface, sample provider, outbound links
-    storage.ts           TripStorage interface + localStorage implementation
-  components/            one component per MVP section
-docs/DATA_SOURCES.md     data sources and their limitations
+### 2. Start the frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-## Extension points
-- **Price API**: implement `PriceProvider` in `modules/transport.ts`. Label results `indicative` or `realtime` and set `fetchedAt`. API tokens must live on a server proxy, never in the browser.
-- **Accounts**: implement `TripStorage` remotely and swap it in `App.tsx`.
+The frontend uses `http://localhost:3000` for the API by default. Set `VITE_API_URL` in `frontend/.env` if the API runs at another origin.
+
+See [backend/README.md](backend/README.md) for API endpoints and database migration notes, and [docs/app_n_ur.txt](docs/app_n_ur.txt) for the product requirements.

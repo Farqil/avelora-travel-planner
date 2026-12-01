@@ -30,7 +30,7 @@ export default function BudgetSection({ plan, onChange }: Props) {
   }
 
   return (
-    <section>
+    <section id="budget">
       <h2>Budget</h2>
       <div className="grid">
         <label>Total budget
