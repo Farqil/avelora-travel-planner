@@ -17,10 +17,7 @@
   </picture>
 </a>
 
-<h3>Avelora</h3>
-
 <p>
-  <em>Beyond Every Destination.</em>
   <br />
   A collaborative travel planner: build the itinerary together, give every traveller their own budget,
   and split shared expenses fairly.
