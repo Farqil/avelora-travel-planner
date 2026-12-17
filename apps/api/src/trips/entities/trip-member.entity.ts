@@ -1,3 +1,4 @@
+import { Expose } from 'class-transformer';
 import {
   Column,
   CreateDateColumn,
@@ -60,6 +61,8 @@ export class TripMember {
   @CreateDateColumn()
   joinedAt: Date;
 
+  /** Sent in every JSON response (getters are left out unless marked with @Expose). */
+  @Expose()
   get isGuest(): boolean {
     return this.userId === null;
   }

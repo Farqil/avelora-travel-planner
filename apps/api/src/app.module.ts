@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { MailModule } from './mail/mail.module';
+import { TripsModule } from './trips/trips.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -28,7 +29,8 @@ import { UsersModule } from './users/users.module';
     MailModule,
     UsersModule,
     AuthModule,
-    // Phase 2+ modules (trips, members, itinerary, finance) are added here as they are built.
+    TripsModule,
+    // Phase 3+ modules (members, itinerary, finance) are added here as they are built.
   ],
   providers: [
     // Every route needs a valid access token unless it is marked @Public().

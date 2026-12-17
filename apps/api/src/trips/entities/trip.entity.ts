@@ -54,6 +54,12 @@ export class Trip {
   @OneToMany(() => TripMember, (member) => member.trip)
   members: TripMember[];
 
+  /** Not a column: filled by list queries with the number of members. */
+  memberCount?: number;
+
+  /** Not a column: the caller's own membership, filled by list queries. */
+  myMembership?: TripMember;
+
   @CreateDateColumn()
   createdAt: Date;
 
