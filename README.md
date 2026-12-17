@@ -85,8 +85,9 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 |---|---|---|
 | 🔐 | Register, login, JWT access token + rotating refresh token, logout | ✅ Done |
 | 👤 | Profile with photo upload | ✅ Done |
-| 🧳 | Trips: create, edit, delete, status, search, filter, pagination | 🚧 In progress |
-| 🤝 | Invite by email, guest participants, Owner / Editor / Viewer roles | ⏳ Planned |
+| 🧳 | Trips: create, edit, delete, status, cover photo, search, filter, sort, pagination | ✅ Done |
+| 🛡️ | Per-trip roles: Owner / Editor / Viewer enforced by a guard (403) | ✅ Done |
+| 🤝 | Invite by email, guest participants, manage member roles | 🚧 Next |
 | 🗓️ | Day-by-day itinerary with estimated costs | ⏳ Planned |
 | 💰 | Personal budgets, contributions, shared expenses with receipts, settlement | ⏳ Planned |
 | ✉️ | Email notifications for invitations and shared expenses | ⏳ Planned |
@@ -189,6 +190,13 @@ All endpoints are under `/api` and need `Authorization: Bearer <access token>` u
 | `GET` | `/users/me` | Current profile |
 | `PATCH` | `/users/me` | Update name, phone, home city |
 | `POST` | `/users/me/avatar` | Upload a profile photo (JPG/PNG/WEBP, max 2 MB) |
+| `POST` | `/trips` | Create a trip; the creator becomes its Owner |
+| `GET` | `/trips` | My trips. Query: `search`, `status`, `from`, `to`, `sort` (`newest`, `startDate`, `title`), `page`, `limit` |
+| `GET` | `/trips/stats` | Number of my trips per status |
+| `GET` | `/trips/:tripId` | Trip with its members (any member) |
+| `PATCH` | `/trips/:tripId` | Edit a trip (Owner, Editor) |
+| `DELETE` | `/trips/:tripId` | Delete a trip (Owner) |
+| `POST` | `/trips/:tripId/cover` | Upload a cover photo (Owner, Editor; JPG/PNG/WEBP, max 5 MB) |
 
 More endpoints are added with each phase of the [roadmap](#roadmap).
 
@@ -270,7 +278,7 @@ erDiagram
 
 - [x] **Phase 0 · Setup**: monorepo, Docker, NestJS, TypeORM
 - [x] **Phase 1 · Auth & profile**: JWT + refresh tokens, profile, avatar upload, web foundation
-- [ ] **Phase 2 · Trips**: CRUD, status, search, filter, pagination, cover upload, role guard
+- [x] **Phase 2 · Trips**: CRUD, status, search, filter, pagination, cover upload, role guard, trip workspace UI
 - [ ] **Phase 3 · Collaboration**: members, guests, email invitations, roles, guest-to-account linking
 - [ ] **Phase 4 · Itinerary**: daily schedule with estimated costs
 - [ ] **Phase 5 · Finance**: budgets, contributions, shared expenses, receipts, settlement
