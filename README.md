@@ -12,8 +12,8 @@
 
 <a href="https://github.com/Farqil/avelora-travel-planner">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-full-mist.svg">
-    <img src="docs/readme/logo-full-navy.svg" alt="Avelora" width="260">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-full-dark.svg">
+    <img src="docs/logo/logo-full.svg" alt="Avelora" width="260">
   </picture>
 </a>
 
