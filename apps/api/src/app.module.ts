@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { MailModule } from './mail/mail.module';
+import { UsersModule } from './users/users.module';
+
+@Module({
+  imports: [
+    // Jest sets NODE_ENV=test, so tests use .env.test and their own database.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        url: config.getOrThrow<string>('DATABASE_URL'),
+        autoLoadEntities: true,
+        // Creates/updates tables from the entity classes. Fine for this project;
+        // a production deployment would use migrations instead.
+        synchronize: process.env.NODE_ENV !== 'production',
+      }),
+    }),
+    MailModule,
+    UsersModule,
+    AuthModule,
+    // Phase 2+ modules (trips, members, itinerary, finance) are added here as they are built.
+  ],
+  providers: [
+    // Every route needs a valid access token unless it is marked @Public().
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
+})
+export class AppModule {}

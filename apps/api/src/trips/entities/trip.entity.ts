@@ -1,0 +1,62 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { TripMember } from './trip-member.entity';
+
+export enum TripStatus {
+  DRAFT = 'DRAFT',
+  PLANNING = 'PLANNING',
+  UPCOMING = 'UPCOMING',
+  ONGOING = 'ONGOING',
+  COMPLETED = 'COMPLETED',
+}
+
+@Entity('trips')
+export class Trip {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ length: 120 })
+  title: string;
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
+
+  /** Departure city (AR-19). */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  origin: string | null;
+
+  /** Destination city or country (AR-20). */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  destination: string | null;
+
+  /** 'YYYY-MM-DD' strings: a trip date has no time zone. */
+  @Column({ type: 'date', nullable: true })
+  startDate: string | null;
+
+  @Column({ type: 'date', nullable: true })
+  endDate: string | null;
+
+  @Column({ type: 'enum', enum: TripStatus, default: TripStatus.DRAFT })
+  status: TripStatus;
+
+  @Column({ type: 'varchar', nullable: true })
+  coverUrl: string | null;
+
+  @Column()
+  createdById: string;
+
+  @OneToMany(() => TripMember, (member) => member.trip)
+  members: TripMember[];
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+}
