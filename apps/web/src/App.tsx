@@ -9,6 +9,9 @@ import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { TripDetailPage } from './pages/TripDetailPage';
+import { TripFormPage } from './pages/TripFormPage';
+import { TripsPage } from './pages/TripsPage';
 
 export default function App() {
   return (
@@ -25,7 +28,10 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
-              <Route path="/trips" element={<ComingSoonPage title="My Trips" phase="Phase 2" />} />
+              <Route path="/trips" element={<TripsPage />} />
+              <Route path="/trips/new" element={<TripFormPage />} />
+              <Route path="/trips/:tripId" element={<TripDetailPage />} />
+              <Route path="/trips/:tripId/edit" element={<TripFormPage />} />
               <Route path="/invitations" element={<ComingSoonPage title="Invitations" phase="Phase 3" />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>

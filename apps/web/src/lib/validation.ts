@@ -29,12 +29,17 @@ export function validatePhone(phone: string): string | null {
   return /^\+?[0-9 -]{6,20}$/.test(phone) ? null : 'Digits, spaces, "-" and an optional leading "+"';
 }
 
-/** Mirrors the avatar rules on the API: JPG, PNG or WEBP up to 2 MB. */
-export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+/** Image types the API accepts for avatars and trip covers. */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function validateAvatar(file: File): string | null {
-  if (!AVATAR_TYPES.includes(file.type)) return 'Use a JPG, PNG or WEBP image';
-  if (file.size > AVATAR_MAX_BYTES) return 'The image must be 2 MB or smaller';
+/** Mirrors the API's upload rules: JPG, PNG or WEBP up to `maxMb` megabytes. */
+export function validateImage(file: File, maxMb: number): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) return 'Use a JPG, PNG or WEBP image';
+  if (file.size > maxMb * 1024 * 1024) return `The image must be ${maxMb} MB or smaller`;
   return null;
+}
+
+/** Avatars: up to 2 MB. */
+export function validateAvatar(file: File): string | null {
+  return validateImage(file, 2);
 }

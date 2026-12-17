@@ -6,7 +6,7 @@ import { Logo } from '../components/Logo';
 /** Main navigation from the requirements (section 4): Home, My Trips, Invitations, Profile. */
 const NAV = [
   { to: '/', label: 'Home', end: true },
-  { to: '/trips', label: 'My Trips', soon: true },
+  { to: '/trips', label: 'My Trips' },
   { to: '/invitations', label: 'Invitations', soon: true },
   { to: '/profile', label: 'Profile' },
 ];
@@ -24,14 +24,17 @@ export function AppLayout() {
     <div className="shell">
       <aside className="sidebar">
         <Logo className="sidebar-logo" />
-        <nav className="nav" aria-label="Main">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end}>
-              {item.label}
-              {item.soon && <span className="tag">soon</span>}
-            </NavLink>
-          ))}
-        </nav>
+        <div>
+          <p className="nav-label">Navigate</p>
+          <nav className="nav" aria-label="Main">
+            {NAV.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end}>
+                {item.label}
+                {item.soon && <span className="tag">soon</span>}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
         {user && (
           <div className="sidebar-user">
             <Avatar name={user.name} url={user.avatarUrl} />
