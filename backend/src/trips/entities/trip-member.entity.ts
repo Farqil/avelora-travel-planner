@@ -23,6 +23,14 @@ export const ROLE_RANK: Record<TripRole, number> = {
   [TripRole.OWNER]: 3,
 };
 
+/** Roles that can be given by an invitation or a role change. A trip has exactly one OWNER, its creator. */
+export const ASSIGNABLE_ROLES = [TripRole.EDITOR, TripRole.VIEWER] as const;
+
+/** "EDITOR" -> "Editor", for emails. */
+export function roleLabel(role: TripRole): string {
+  return role.charAt(0) + role.slice(1).toLowerCase();
+}
+
 /**
  * A participant of a trip. Either a registered user (userId set) or a guest without an account (userId null).
  * Expenses, splits and contributions point at the member, not the user, so a guest's data

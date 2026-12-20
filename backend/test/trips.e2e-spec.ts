@@ -32,7 +32,7 @@ describe('Trips (e2e)', () => {
 
   /**
    * Adds `user` to a trip with the given role straight in the database.
-   * (Invitations arrive in phase 3; here we only need members to test permissions.)
+   * A shortcut: here we only need members to test permissions. The real invitation flow is in collaboration.e2e-spec.ts.
    */
   async function addMember(tripId: string, user: TestUser, role: TripRole) {
     await dataSource.query(

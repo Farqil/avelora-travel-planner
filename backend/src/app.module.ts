@@ -4,7 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { InvitationsModule } from './invitations/invitations.module';
 import { MailModule } from './mail/mail.module';
+import { MembersModule } from './members/members.module';
 import { TripsModule } from './trips/trips.module';
 import { UsersModule } from './users/users.module';
 
@@ -30,7 +32,9 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     TripsModule,
-    // Phase 3+ modules (members, itinerary, finance) are added here as they are built.
+    MembersModule,
+    InvitationsModule,
+    // Phase 4+ modules (itinerary, finance) are added here as they are built.
   ],
   providers: [
     // Every route needs a valid access token unless it is marked @Public().
