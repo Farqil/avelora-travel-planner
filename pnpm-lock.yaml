@@ -185,7 +185,7 @@ importers:
 
   .: {}
 
-  apps/api:
+  backend:
     dependencies:
       '@nestjs/common':
         specifier: ^11.0.1
@@ -318,7 +318,7 @@ importers:
         specifier: ^8.20.0
         version: 8.76.0(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
 
-  apps/web:
+  frontend:
     dependencies:
       '@fontsource/dm-sans':
         specifier: ^5.3.1

@@ -4,11 +4,11 @@
   "description": "Avelora — collaborative travel planner (NestJS API + React web)",
   "scripts": {
     "services": "docker compose up -d",
-    "dev:api": "pnpm --filter api start:dev",
-    "dev:web": "pnpm --filter web dev",
-    "test": "pnpm --filter api test",
-    "test:cov": "pnpm --filter api test:cov",
-    "build": "pnpm --filter api build && pnpm --filter web build"
+    "dev:api": "pnpm --filter backend start:dev",
+    "dev:web": "pnpm --filter frontend dev",
+    "test": "pnpm --filter backend test",
+    "test:cov": "pnpm --filter backend test:cov",
+    "build": "pnpm --filter backend build && pnpm --filter frontend build"
   },
   "author": "",
   "license": "ISC",
