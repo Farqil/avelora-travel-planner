@@ -1,26 +1,15 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Link, NavLink, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { StatusBadge } from '../components/StatusBadge';
-import { TripCover } from '../components/TripCover';
+import { TripHeader } from '../components/TripHeader';
 import { api } from '../lib/api';
 import { daysUntil, formatDateRange, formatDuration, ROLE_LABEL, STATUS_LABEL } from '../lib/format';
 import { TRIP_STATUSES } from '../lib/types';
 import type { TripDetail, TripStatus } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { validateImage } from '../lib/validation';
-
-/** Trip workspace sections from the requirements; later phases fill them in. */
-const TABS = [
-  { label: 'Overview', ready: true },
-  { label: 'Itinerary' },
-  { label: 'Budget' },
-  { label: 'Expenses' },
-  { label: 'Contributions' },
-  { label: 'Members' },
-];
 
 /** Trip detail / workspace (AR-12). What you can do depends on your role. */
 export function TripDetailPage() {
@@ -44,35 +33,7 @@ export function TripDetailPage() {
 
   return (
     <>
-      <Link className="back-link" to="/trips">
-        ← Back to my trips
-      </Link>
-
-      <section className="trip-banner">
-        <TripCover coverUrl={trip.coverUrl} label={trip.destination ?? trip.title} />
-        <div className="trip-banner-text">
-          <StatusBadge status={trip.status} />
-          <h1>{trip.title}</h1>
-          <span style={{ opacity: 0.85 }}>
-            {[trip.destination, formatDateRange(trip.startDate, trip.endDate)].filter(Boolean).join(' · ') ||
-              'Destination and dates not set yet'}
-          </span>
-        </div>
-      </section>
-
-      <nav className="tabs" aria-label="Trip sections">
-        {TABS.map((tab) =>
-          tab.ready ? (
-            <NavLink key={tab.label} to={`/trips/${trip.id}`} end>
-              {tab.label}
-            </NavLink>
-          ) : (
-            <span key={tab.label} title="Coming in a later phase">
-              {tab.label}
-            </span>
-          ),
-        )}
-      </nav>
+      <TripHeader trip={trip} />
 
       <div className="workspace">
         <div className="stack">
@@ -144,13 +105,17 @@ export function TripDetailPage() {
                     <strong style={{ color: 'var(--mist)' }}>{member.displayName}</strong>
                     <span className="muted">{member.isGuest ? 'Guest' : member.user?.email}</span>
                   </span>
-                  <span className="badge badge-plain">{ROLE_LABEL[member.role]}</span>
+                  {!member.isGuest && <span className="badge badge-plain">{ROLE_LABEL[member.role]}</span>}
                 </li>
               ))}
             </ul>
-            <p className="muted" style={{ marginTop: 12 }}>
-              Inviting friends and adding guests arrives in the next phase.
-            </p>
+            <Link
+              className="btn btn-outline-light btn-small"
+              style={{ marginTop: 14 }}
+              to={`/trips/${trip.id}/members`}
+            >
+              {canEdit ? 'Invite & manage members' : 'See all members'}
+            </Link>
           </section>
         </div>
       </div>

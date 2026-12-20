@@ -66,3 +66,24 @@ export interface Paginated<T> {
   data: T[];
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+
+/** An invitation to join a trip, addressed to an email. */
+export interface TripInvitation {
+  id: string;
+  tripId: string;
+  email: string;
+  role: TripRole;
+  status: InvitationStatus;
+  /** Set when accepting links an existing guest participant to the invitee's account. */
+  guestMemberId: string | null;
+  guestMember: TripMember | null;
+  invitedBy: User;
+  createdAt: string;
+}
+
+/** One of my invitations, from GET /invitations: also carries the trip. */
+export interface MyInvitation extends TripInvitation {
+  trip: Omit<Trip, 'myRole'>;
+}

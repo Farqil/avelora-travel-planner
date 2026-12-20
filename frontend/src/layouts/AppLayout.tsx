@@ -7,7 +7,7 @@ import { Logo } from '../components/Logo';
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/trips', label: 'My Trips' },
-  { to: '/invitations', label: 'Invitations', soon: true },
+  { to: '/invitations', label: 'Invitations' },
   { to: '/profile', label: 'Profile' },
 ];
 
@@ -30,7 +30,6 @@ export function AppLayout() {
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end}>
                 {item.label}
-                {item.soon && <span className="tag">soon</span>}
               </NavLink>
             ))}
           </nav>
