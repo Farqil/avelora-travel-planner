@@ -84,10 +84,12 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 | 👤 | Profile with photo upload | ✅ Done |
 | 🧳 | Trips: create, edit, delete, status, cover photo, search, filter, sort, pagination | ✅ Done |
 | 🛡️ | Per-trip roles: Owner / Editor / Viewer enforced by a guard (403) | ✅ Done |
-| 🤝 | Invite by email, guest participants, manage member roles | 🚧 Next |
+| 🤝 | Invite by email, guest participants, change roles, remove members or leave | ✅ Done |
+| 🔗 | A guest who signs up later takes over their guest spot, with no duplicate member | ✅ Done |
 | 🗓️ | Day-by-day itinerary with estimated costs | ⏳ Planned |
 | 💰 | Personal budgets, contributions, shared expenses with receipts, settlement | ⏳ Planned |
-| ✉️ | Email notifications for invitations and shared expenses | ⏳ Planned |
+| ✉️ | Email notifications: invitation sent, invitation accepted, role changed | ✅ Done |
+| ✉️ | Email notifications for shared expenses | ⏳ Planned |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -109,21 +111,22 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 
 ```text
 avelora-mvp/
-├── apps/
-│   ├── api/                 NestJS REST API
-│   │   ├── src/
-│   │   │   ├── auth/        register, login, refresh, logout
-│   │   │   ├── users/       profile and avatar upload
-│   │   │   ├── trips/       trips, members, trip role guard
-│   │   │   ├── mail/        email sending
-│   │   │   └── common/      guards, decorators, pagination, upload rules
-│   │   └── test/            end-to-end tests (Jest + Supertest)
-│   └── web/                 React + Vite single-page app
-│       └── src/
-│           ├── auth/        session state and route guards
-│           ├── lib/         API client, types, form validation
-│           ├── layouts/     auth layout and app shell
-│           └── pages/
+├── backend/                 NestJS REST API
+│   ├── src/
+│   │   ├── auth/            register, login, refresh, logout
+│   │   ├── users/           profile and avatar upload
+│   │   ├── trips/           trips, trip role guard
+│   │   ├── members/         guests, roles, removing members
+│   │   ├── invitations/     invite by email, accept, decline
+│   │   ├── mail/            email sending
+│   │   └── common/          guards, decorators, pagination, upload rules
+│   └── test/                end-to-end tests (Jest + Supertest)
+├── frontend/                React + Vite single-page app
+│   └── src/
+│       ├── auth/            session state and route guards
+│       ├── lib/             API client, types, form validation
+│       ├── layouts/         auth layout and app shell
+│       └── pages/
 ├── docs/                    requirements, design system, data sources
 ├── infra/                   database init script
 └── docker-compose.yml       PostgreSQL + Mailpit
@@ -156,7 +159,7 @@ avelora-mvp/
    ```
 4. Create the API's environment file and adjust it if needed
    ```sh
-   cp apps/api/.env.example apps/api/.env
+   cp backend/.env.example backend/.env
    ```
 5. Run the API and the web app, each in its own terminal
    ```sh
@@ -194,6 +197,15 @@ All endpoints are under `/api` and need `Authorization: Bearer <access token>` u
 | `PATCH` | `/trips/:tripId` | Edit a trip (Owner, Editor) |
 | `DELETE` | `/trips/:tripId` | Delete a trip (Owner) |
 | `POST` | `/trips/:tripId/cover` | Upload a cover photo (Owner, Editor; JPG/PNG/WEBP, max 5 MB) |
+| `POST` | `/trips/:tripId/guests` | Add a guest participant without an account (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/members/:memberId` | Change a member's role to Editor or Viewer (Owner); emails the member |
+| `DELETE` | `/trips/:tripId/members/:memberId` | Remove a member (Owner; Editors may remove guests). With your own id: leave the trip |
+| `POST` | `/trips/:tripId/invitations` | Invite an email as Editor or Viewer, optionally claiming a guest (Owner, Editor); emails the invitee |
+| `GET` | `/trips/:tripId/invitations` | Open invitations of the trip (Owner, Editor) |
+| `DELETE` | `/trips/:tripId/invitations/:invitationId` | Cancel an open invitation (Owner, Editor) |
+| `GET` | `/invitations` | Open invitations sent to my email |
+| `POST` | `/invitations/:invitationId/accept` | Join the trip; emails the inviter |
+| `POST` | `/invitations/:invitationId/decline` | Decline the invitation |
 
 More endpoints are added with each phase of the [roadmap](#roadmap).
 
@@ -218,7 +230,7 @@ Tests run against a separate `avelora_test` database (created by Docker Compose)
 
 ```sh
 pnpm test        # all tests
-pnpm test:cov    # with a coverage report in apps/api/coverage
+pnpm test:cov    # with a coverage report in backend/coverage
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -232,6 +244,9 @@ erDiagram
     users ||--o{ refresh_tokens : "has sessions"
     users ||--o{ trip_members : "joins as"
     trips ||--o{ trip_members : "has"
+    trips ||--o{ trip_invitations : "has"
+    users ||--o{ trip_invitations : "sends"
+    trip_members |o--o{ trip_invitations : "claimed by"
 
     users {
         uuid id PK
@@ -267,7 +282,23 @@ erDiagram
         enum role "OWNER EDITOR VIEWER"
         int budgetTarget
     }
+    trip_invitations {
+        uuid id PK
+        uuid tripId FK
+        string email
+        enum role "EDITOR VIEWER"
+        uuid guestMemberId FK "guest to link, nullable"
+        uuid invitedById FK
+        enum status "PENDING ACCEPTED DECLINED CANCELLED"
+        timestamptz respondedAt
+    }
 ```
+
+**How guests become users.** Every trip participant is a `trip_members` row; a guest is a row with
+`userId = null`. An invitation can name that guest in `guestMemberId`. When the invitee accepts, the
+same row gets their `userId`, so anything recorded for the guest stays attached and no second member
+is created. A partial unique index allows only one open invitation per email per trip, and
+`(tripId, userId)` is unique, so nobody can join a trip twice.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -276,7 +307,7 @@ erDiagram
 - [x] **Phase 0 · Setup**: monorepo, Docker, NestJS, TypeORM
 - [x] **Phase 1 · Auth & profile**: JWT + refresh tokens, profile, avatar upload, web foundation
 - [x] **Phase 2 · Trips**: CRUD, status, search, filter, pagination, cover upload, role guard, trip workspace UI
-- [ ] **Phase 3 · Collaboration**: members, guests, email invitations, roles, guest-to-account linking
+- [x] **Phase 3 · Collaboration**: members, guests, email invitations, roles, guest-to-account linking
 - [ ] **Phase 4 · Itinerary**: daily schedule with estimated costs
 - [ ] **Phase 5 · Finance**: budgets, contributions, shared expenses, receipts, settlement
 - [ ] **Phase 6 · Testing**: end-to-end coverage of every module
