@@ -1,25 +1,15 @@
-import {
-  Bike,
-  Bus,
-  Car,
-  CircleDot,
-  DoorClosed,
-  DoorOpen,
-  Gift,
-  Plane,
-  Route,
-  Ship,
-  Ticket,
-  TrainFront,
-  Utensils,
-} from 'lucide-react';
+import { CircleDot, DoorClosed, DoorOpen, Route } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { CATEGORY_ICON, MODE_ICON } from './icons';
 import { CATEGORY_LABEL, cityOf, formatTimeRange, TRANSPORT_MODE_LABEL } from './format';
 import type { ItineraryEntry } from './types';
 
 // "flight", "check-in", "food"... the small label above an itinerary line.
 export function entryKind(entry: ItineraryEntry): string {
-  if (entry.kind === 'transport') return entry.mode === 'PLANE' ? 'Flight' : TRANSPORT_MODE_LABEL[entry.mode ?? 'OTHER'];
+  if (entry.kind === 'transport') {
+    const mode = entry.mode === 'PLANE' ? 'Flight' : TRANSPORT_MODE_LABEL[entry.mode ?? 'OTHER'];
+    return entry.returnLeg ? `${mode} back` : mode;
+  }
   if (entry.kind === 'check-in') return 'Check-in';
   if (entry.kind === 'check-out') return 'Check-out';
   return CATEGORY_LABEL[entry.category];
@@ -51,10 +41,6 @@ export function entryHeading(entry: ItineraryEntry): string {
   if (entry.kind === 'check-in' || entry.kind === 'check-out') return entry.title;
   return `${entryKind(entry)}: ${entryTitle(entry)}`;
 }
-
-// icons for each kind of itinerary line
-const MODE_ICON: Record<string, LucideIcon> = { PLANE: Plane, TRAIN: TrainFront, BUS: Bus, FERRY: Ship, CAR: Car, MOTORBIKE: Bike, OTHER: Route };
-const CATEGORY_ICON: Record<string, LucideIcon> = { FOOD: Utensils, ACTIVITY: Ticket, SOUVENIR: Gift, OTHER: CircleDot };
 
 // the icon shown on the timeline for a line
 export function entryIcon(entry: ItineraryEntry): LucideIcon {

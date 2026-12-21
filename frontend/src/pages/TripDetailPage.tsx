@@ -100,6 +100,7 @@ export function TripDetailPage() {
                   <span className="who">
                     <strong style={{ color: 'var(--mist)' }}>{member.displayName}</strong>
                     <span className="muted">{member.isGuest ? 'Guest' : member.user?.email}</span>
+                    {member.user?.phone && <span className="muted">{member.user.phone}</span>}
                   </span>
                   {!member.isGuest && <span className="badge badge-plain">{ROLE_LABEL[member.role]}</span>}
                 </li>
@@ -244,7 +245,7 @@ function DangerZone({ trip }: { trip: TripDetail }) {
       <div>
         <h3>Delete this trip</h3>
         <p className="muted" style={{ marginTop: 4 }}>
-          Removes the trip and everything in it for every traveller. This cannot be undone.
+          Deletes it for everyone. This can't be undone.
         </p>
       </div>
       {!open ? (

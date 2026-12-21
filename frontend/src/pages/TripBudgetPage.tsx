@@ -23,8 +23,8 @@ function BudgetBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
     <div className="stack-lg">
       <div className="stats">
         <Stat value={data.budgetPerPerson ? rupiah(data.budgetPerPerson) : '—'} label="Budget per person" />
-        <Stat value={rupiah(data.fixedPerPerson)} label="Transport + stay" />
-        <Stat value={data.flexiblePerPerson === null ? '—' : rupiah(data.flexiblePerPerson)} label="Spendable per person" />
+        <Stat value={rupiah(data.fixedPerPerson)} label="Accommodation" />
+        <Stat value={data.flexiblePerPerson === null ? '—' : rupiah(data.flexiblePerPerson)} label="Left to spend" />
         <Stat value={rupiah(totals.spent)} label="Spent (all)" />
         <Stat value={rupiah(totals.contributed)} label="Contributed" />
       </div>
@@ -60,9 +60,8 @@ function BudgetBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
           </table>
         </div>
         <p className="muted" style={{ marginTop: 12, fontSize: '0.85rem' }}>
-          Transport and accommodation are covered by the fixed part of the budget, so only food, souvenirs,
-          activities and other spending count against what is left. Trip cost = personal expenses + your part of
-          shared ones. Balance = paid − trip cost: positive gets money back, negative owes.
+          Only food, activities, souvenirs and other spending use up the budget. Balance is what someone paid minus
+          their share: plus means they get money back.
         </p>
       </section>
 
@@ -147,7 +146,7 @@ function SettleCard({ summary }: { summary: FinanceSummary }) {
     <section className="card card-strong">
       <p className="eyebrow">Settle up</p>
       {summary.settlements.length === 0 ? (
-        <p style={{ color: 'var(--mist)' }}>Everyone is even. Nobody owes anything.</p>
+        <p style={{ color: 'var(--mist)' }}>All settled. Nobody owes anything.</p>
       ) : (
         <ul className="member-list">
           {summary.settlements.map((t) => (

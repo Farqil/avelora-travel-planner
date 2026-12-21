@@ -1,4 +1,4 @@
-import { CalendarPlus, CalendarRange, Moon, Plus, Printer, TriangleAlert } from 'lucide-react';
+import { CalendarPlus, Clock, CalendarRange, Moon, Plus, Printer, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ActivityForm } from '../components/ActivityForm';
@@ -79,6 +79,20 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
       'Removed from the itinerary',
     );
   }
+  // saves a hotel check-in or check-out time
+  async function setStayTime(entry: ItineraryEntry, time: string) {
+    const field = entry.kind === 'check-in' ? 'checkInTime' : 'checkOutTime';
+    await action.run(async () => {
+      plan.setData(
+        await api<TripPlan>(`/trips/${trip.id}/plan/stays/${entry.sourceId}`, {
+          method: 'PATCH',
+          body: { [field]: time || null },
+        }),
+      );
+      itinerary.reload();
+    }, `${entryKind(entry)} time saved`);
+  }
+
   // downloads the .ics file through a temporary link
   async function downloadCalendar() {
     await download.run(async () => {
@@ -100,7 +114,10 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         <div className="stats">
           <Stat value={String(days.filter((d) => !d.outsideTrip).length)} label="Days" />
           <Stat value={String(activityCount)} label="Activities & meals" />
-          <Stat value={rupiah(itinerary.data.spendingPerPerson)} label="Planned spending / person" />
+          <Stat
+            value={rupiah(itinerary.data.spendingPerPerson)}
+            label={`Scheduled / person, of ${rupiah(plan.data.spendingPerPerson.total)} budget`}
+          />
         </div>
         <div className="row">
           <button className="btn btn-ghost" type="button" disabled={download.busy} onClick={downloadCalendar}>
@@ -142,6 +159,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
                 onAdd={startAdd}
                 onEdit={startEdit}
                 onRemove={remove}
+                onStayTime={setStayTime}
               />
             ))
           )}
@@ -171,7 +189,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
                 <h3>Not scheduled yet</h3>
               </div>
               <p className="muted" style={{ fontSize: '0.9rem' }}>
-                Planned without a day. {canEdit ? 'Edit one and pick a day to put it on the schedule.' : ''}
+                These don't have a date yet.
               </p>
               <ul className="member-list">
                 {unscheduled.map((entry) => (
@@ -227,6 +245,7 @@ function DayCard({
   onAdd,
   onEdit,
   onRemove,
+  onStayTime,
 }: {
   tripId: string;
   day: ItineraryDay;
@@ -235,6 +254,7 @@ function DayCard({
   onAdd: (date: string) => void;
   onEdit: (sourceId: string) => void;
   onRemove: (entry: ItineraryEntry) => void;
+  onStayTime: (entry: ItineraryEntry, time: string) => void;
 }) {
   return (
     <section className={`card day-card${day.outsideTrip ? ' day-outside' : ''}`} aria-label={formatDay(day.date)}>
@@ -260,7 +280,7 @@ function DayCard({
           {day.entries.map((entry) => {
             const Icon = entryIcon(entry);
             return (
-            <li key={`${entry.kind}-${entry.sourceId}`} className={`entry entry-${entry.kind}${entry.overlaps ? ' entry-clash' : ''}`}>
+            <li key={`${entry.kind}-${entry.sourceId}-${entry.returnLeg}`} className={`entry entry-${entry.kind}${entry.overlaps ? ' entry-clash' : ''}`}>
               <span className={entry.startTime ? 'time' : 'time anytime'}>{entryTime(entry)}</span>
               {/* the dot on the timeline, with the kind's icon */}
               <span className="node" aria-hidden="true">
@@ -295,6 +315,17 @@ function DayCard({
                       </button>
                     </span>
                   )
+                ) : entry.kind !== 'transport' && canEdit ? (
+                  // hotel check-in/out time, saved when it changes
+                  <label className="time-edit">
+                    <Clock size={14} aria-hidden="true" />
+                    <input
+                      type="time"
+                      aria-label={`${entryKind(entry)} time`}
+                      defaultValue={entry.startTime ?? ''}
+                      onBlur={(e) => e.target.value !== (entry.startTime ?? '') && onStayTime(entry, e.target.value)}
+                    />
+                  </label>
                 ) : (
                   <Link className="entry-source" to={`/trips/${tripId}/planning`}>
                     From Planning

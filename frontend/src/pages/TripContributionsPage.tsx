@@ -91,8 +91,7 @@ function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         <AddContributionCard trip={trip} me={me} onAdded={reload} />
         <section className="card card-open">
           <p className="muted">
-            Contributions are tracked next to expenses. They don't change who owes whom: settling up on the Budget tab
-            only looks at who paid and who carried each cost.
+            Money people put in before or during the trip. It doesn't affect who owes whom.
           </p>
         </section>
       </div>

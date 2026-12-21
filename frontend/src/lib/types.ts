@@ -180,6 +180,10 @@ export interface TransportPlan extends PriceSource {
   destination: string;
   departureDate: string | null;
   departureTime: string | null;
+  // round trip (pp): one price, with a day and time back
+  roundTrip: boolean;
+  returnDate: string | null;
+  returnTime: string | null;
   operator: string | null;
   notes: string | null;
   price: number;
@@ -195,6 +199,11 @@ export interface StayPlan extends PriceSource {
   checkIn: string;
   checkOut: string;
   rooms: number;
+  // people sharing one room
+  peoplePerRoom: number | null;
+  // 'hh:mm' check-in and check-out
+  checkInTime: string | null;
+  checkOutTime: string | null;
   pricePerNight: number;
   notes: string | null;
   nights: number;
@@ -228,7 +237,10 @@ export interface TripPlan {
   spending: SpendingPlan[];
   travellers: number;
   fixedPerPerson: { transport: number; accommodation: number; total: number };
+  // budget set aside per category
   spendingPerPerson: Record<SpendingCategory, number> & { total: number };
+  // what itinerary activities cost per category, to track against it
+  scheduledPerPerson: Record<SpendingCategory, number> & { total: number };
   // fixed + spending: the budget can't be lower.
   plannedPerPerson: number;
   budgetPerPerson: number;
@@ -266,6 +278,8 @@ export interface ItineraryEntry {
   notes: string | null;
   perPerson: number;
   overlaps: boolean;
+  // the way back of a round trip
+  returnLeg: boolean;
 }
 
 export interface ItineraryDay {

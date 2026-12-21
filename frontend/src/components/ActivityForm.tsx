@@ -23,6 +23,7 @@ export function ActivityForm({
   submitLabel = 'Add to plan',
   onSaved,
   onCancel,
+  showCancel,
 }: {
   id?: string;
   tripId: string;
@@ -33,6 +34,7 @@ export function ActivityForm({
   submitLabel?: string;
   onSaved: (plan: TripPlan) => void;
   onCancel: () => void;
+  showCancel?: boolean;
 }) {
   const [category, setCategory] = useState<SpendingCategory>(item?.category ?? 'ACTIVITY');
   const [name, setName] = useState(item?.title ?? '');
@@ -81,6 +83,7 @@ export function ActivityForm({
       submitLabel={submitLabel}
       onSubmit={handleSubmit}
       onCancel={onCancel}
+      showCancel={showCancel}
     >
       <SelectField
         label="Category"

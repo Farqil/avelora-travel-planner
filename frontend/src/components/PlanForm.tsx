@@ -11,6 +11,7 @@ export function PlanForm({
   submitLabel,
   onSubmit,
   onCancel,
+  showCancel = editing,
   children,
 }: {
   // for scrolling to the form from elsewhere on the page.
@@ -22,10 +23,12 @@ export function PlanForm({
   submitLabel: string;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
+  // cancel is shown when editing, or always when the form can be closed
+  showCancel?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div id={id} className="card card-stone plan-form">
+    <div id={id} className="card card-stone plan-form reveal">
       <p className="eyebrow">{title}</p>
       <form className="form-grid" style={{ gap: 12 }} onSubmit={onSubmit}>
         {Boolean(error) && (
@@ -38,7 +41,7 @@ export function PlanForm({
           <button className="btn" type="submit" disabled={busy}>
             {busy ? 'Saving…' : editing ? 'Save changes' : submitLabel}
           </button>
-          {editing && (
+          {showCancel && (
             <button className="btn btn-ghost" type="button" onClick={onCancel}>
               Cancel
             </button>

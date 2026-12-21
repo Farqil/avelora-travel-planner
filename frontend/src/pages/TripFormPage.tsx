@@ -118,11 +118,11 @@ function TripFormInner({ trip }: { trip?: TripDetail }) {
       </Link>
       <header className="page-header">
         <div>
-          <p className="eyebrow">{trip ? 'Edit trip' : 'New trip'}</p>
-          <h1>{trip ? trip.title : 'Where are you going?'}</h1>
+          {trip && <p className="eyebrow">Edit trip</p>}
+          <h1>{trip ? trip.title : 'New trip'}</h1>
           {!trip && (
             <p className="lede" style={{ marginTop: 10 }}>
-              Only the title is required. Destination and dates can wait until the plan takes shape.
+              Only the title is required. You can fill in the rest later.
             </p>
           )}
         </div>

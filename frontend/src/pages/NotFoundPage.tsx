@@ -6,7 +6,7 @@ export function NotFoundPage() {
     <div className="center-screen">
       <div className="stack" style={{ justifyItems: 'center' }}>
         <p className="eyebrow">404</p>
-        <h1>This page took a different route.</h1>
+        <h1>Page not found</h1>
         <Link to="/">Back to home</Link>
       </div>
     </div>

@@ -16,8 +16,7 @@ export function InvitationsPage() {
     <>
       <header className="page-header">
         <div>
-          <p className="eyebrow">Invitations</p>
-          <h1>Trips waiting for you</h1>
+          <h1>Invitations</h1>
         </div>
       </header>
 
@@ -60,7 +59,11 @@ function InvitationCard({ invitation, onDeclined }: { invitation: MyInvitation; 
   // says no; the card disappears
   async function decline() {
     const ok = await action.run(() => api(`/invitations/${invitation.id}/decline`, { method: 'POST' }), 'Invitation declined');
-    if (ok) onDeclined();
+    if (ok) {
+      onDeclined();
+      // tells the menu counter to refresh
+      window.dispatchEvent(new Event('invitations-changed'));
+    }
   }
 
   return (

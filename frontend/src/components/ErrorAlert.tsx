@@ -6,7 +6,7 @@ export function ErrorAlert({ error }: { error: unknown }) {
   const messages =
     error instanceof ApiError
       ? error.messages
-      : ['Could not reach the server. Is the API running?'];
+      : ["Couldn't connect to the server."];
 
   return (
     <div className="alert alert-error" role="alert">

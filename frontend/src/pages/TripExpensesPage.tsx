@@ -1,4 +1,4 @@
-import { Receipt } from 'lucide-react';
+import { ChevronDown, Paperclip, Plus, Receipt, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
@@ -6,27 +6,30 @@ import { useAuth } from '../auth/useAuth';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Field, SelectField } from '../components/Field';
 import { Pagination } from '../components/Pagination';
+import { Segmented } from '../components/Segmented';
 import { TripPage } from '../components/TripPage';
 import { api } from '../lib/api';
+import { useConfirm } from '../lib/feedback';
 import { CATEGORY_LABEL, formatDate, rupiah, today } from '../lib/format';
+import { CATEGORY_ICON } from '../lib/icons';
 import { EXPENSE_CATEGORIES, FIXED_CATEGORIES } from '../lib/types';
 import type { Expense, ExpenseCategory, ExpenseType, Paginated, TripDetail, TripMember } from '../lib/types';
-import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
 const PAGE_SIZE = 10;
 const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
-// expenses tab (ar-37 to ar-39): record spending, split shared costs, attach receipts.
+// expenses tab (ar-37 to ar-39): record spending, split shared costs, attach receipts
 export function TripExpensesPage() {
   return <TripPage>{(trip, me) => <ExpensesBody trip={trip} me={me} />}</TripPage>;
 }
 
 // the expenses page once the trip is loaded
 function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
-  // filters live in the url, like on my trips.
+  // filters live in the url, like on my trips
   const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
   const filters = {
     search: params.get('search') ?? '',
     category: params.get('category') ?? '',
@@ -34,6 +37,7 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
     memberId: params.get('memberId') ?? '',
   };
   const page = Number(params.get('page') ?? 1);
+  const filtered = Object.values(filters).some(Boolean);
 
   // changes filters in the url, back to page 1
   function update(changes: Record<string, string>) {
@@ -49,10 +53,34 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
   for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
   const { data, error, loading, reload } = useApi<Paginated<Expense>>(`/trips/${trip.id}/expenses?${query}`);
+  const pageTotal = data?.data.reduce((sum, e) => sum + e.amount, 0) ?? 0;
 
   return (
     <div className="stack-lg">
-      <AddExpenseCard trip={trip} me={me} onAdded={reload} />
+      <div className="page-header" style={{ marginBottom: 0 }}>
+        <div>
+          <h2>Expenses</h2>
+          <p className="muted">
+            {data ? `${data.meta.total} ${data.meta.total === 1 ? 'expense' : 'expenses'}` : ' '}
+            {data && data.data.length > 0 && ` · ${rupiah(pageTotal)} on this page`}
+          </p>
+        </div>
+        {!adding && (
+          <button type="button" className="btn" onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden="true" /> New expense
+          </button>
+        )}
+      </div>
+
+      {adding && (
+        <AddExpenseCard
+          trip={trip}
+          me={me}
+          onAdded={reload}
+          onClose={() => setAdding(false)}
+        />
+      )}
+
       <div className="stack">
         <div className="toolbar toolbar-4" role="search">
           <Field
@@ -94,33 +122,17 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
             <span className="empty-icon" aria-hidden="true">
               <Receipt size={26} />
             </span>
-            <h3>No expenses {Object.values(filters).some(Boolean) ? 'match these filters' : 'yet'}</h3>
-            <p className="muted">Record what was spent; shared costs are split automatically.</p>
+            <h3>{filtered ? 'Nothing matches these filters' : 'No expenses yet'}</h3>
+            <p className="muted">Shared costs are split automatically.</p>
           </div>
         )}
 
         {data && data.data.length > 0 && (
-          <section className="card" style={{ opacity: loading ? 0.6 : 1 }}>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Expense</th>
-                    <th>Paid by</th>
-                    <th>Split</th>
-                    <th className="num">Amount</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.data.map((expense) => (
-                    <ExpenseRow key={expense.id} expense={expense} me={me} onChange={reload} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <ul className="expense-list" style={{ opacity: loading ? 0.6 : 1 }}>
+            {data.data.map((expense) => (
+              <ExpenseItem key={expense.id} expense={expense} me={me} onChange={reload} />
+            ))}
+          </ul>
         )}
 
         {data && (
@@ -137,14 +149,20 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
-// one expense with its split, receipt and actions
-function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMember; onChange: () => void }) {
+// one expense; click to see who carries what, the receipt and actions
+function ExpenseItem({ expense, me, onChange }: { expense: Expense; me: TripMember; onChange: () => void }) {
   const { user } = useAuth();
+  const [open, setOpen] = useState(false);
   const action = useAction();
   const fileInput = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
+  const Icon = CATEGORY_ICON[expense.category];
   // mirrors finance.rules.ts: editors manage all, viewers their own
   const canManage = me.role !== 'VIEWER' || expense.createdById === user?.id;
+  const split =
+    expense.type === 'PERSONAL'
+      ? 'Personal'
+      : `Shared by ${expense.shares.length} · ${rupiah(expense.shares[0]?.amount ?? 0)} each`;
 
   // deletes the expense after confirming
   async function remove() {
@@ -155,9 +173,11 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
       danger: true,
     });
     if (!sure) return;
-    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}`, { method: 'DELETE' }), 'Expense deleted')) {
-      onChange();
-    }
+    const ok = await action.run(
+      () => api(`/trips/${expense.tripId}/expenses/${expense.id}`, { method: 'DELETE' }),
+      'Expense deleted',
+    );
+    if (ok) onChange();
   }
 
   // attaches a receipt photo or pdf
@@ -167,64 +187,79 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
     if (!file) return;
     const form = new FormData();
     form.append('file', file);
-    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}/receipt`, { method: 'POST', form }), 'Receipt attached')) {
-      onChange();
-    }
+    const ok = await action.run(
+      () => api(`/trips/${expense.tripId}/expenses/${expense.id}/receipt`, { method: 'POST', form }),
+      'Receipt attached',
+    );
+    if (ok) onChange();
   }
 
   return (
-    <tr>
-      <td style={{ whiteSpace: 'nowrap' }}>{formatDate(expense.spentOn)}</td>
-      <td>
-        <strong>{expense.title}</strong>
-        <div className="muted" style={{ fontSize: '0.82rem' }}>
-          {CATEGORY_LABEL[expense.category]}
-          {expense.receiptUrl && (
-            <>
-              {' · '}
-              <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
-                receipt
-              </a>
-            </>
-          )}
-        </div>
-        <ErrorAlert error={action.error} />
-      </td>
-      <td>{expense.paidBy.displayName}</td>
-      <td>
-        {expense.type === 'PERSONAL' ? (
-          <span className="muted">Personal</span>
-        ) : (
-          <span title={expense.shares.map((s) => `${s.member.displayName}: ${rupiah(s.amount)}`).join('\n')}>
-            Shared by {expense.shares.length}
-            <div className="muted" style={{ fontSize: '0.82rem' }}>
-              {rupiah(expense.shares[0]?.amount ?? 0)} each
-            </div>
+    <li className={`expense-item${open ? ' is-open' : ''}`}>
+      <button type="button" className="expense-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={`plan-icon${FIXED_CATEGORIES.includes(expense.category) ? ' fixed' : ''}`} aria-hidden="true">
+          <Icon size={18} strokeWidth={1.8} />
+        </span>
+        <span className="expense-text">
+          <strong>{expense.title}</strong>
+          <span className="muted">
+            {formatDate(expense.spentOn)} · paid by {expense.paidBy.displayName} · {split}
           </span>
-        )}
-      </td>
-      <td className="num">
-        <strong>{rupiah(expense.amount)}</strong>
-      </td>
-      <td style={{ whiteSpace: 'nowrap' }}>
-        {canManage && (
-          <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
-            <button className="btn btn-ghost btn-small" type="button" disabled={action.busy} onClick={() => fileInput.current?.click()}>
-              {expense.receiptUrl ? 'New receipt' : 'Receipt'}
-            </button>
-            <button className="btn btn-ghost btn-small" type="button" disabled={action.busy} onClick={remove}>
-              Delete
-            </button>
-            <input ref={fileInput} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden onChange={uploadReceipt} />
+        </span>
+        <span className="expense-amount">
+          <strong>{rupiah(expense.amount)}</strong>
+          {expense.receiptUrl && <Paperclip size={14} aria-label="Has a receipt" />}
+        </span>
+        <ChevronDown className="chevron" size={18} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div className="expense-body reveal">
+          <ErrorAlert error={action.error} />
+          <ul className="share-list">
+            {expense.shares.map((share) => (
+              <li key={share.id}>
+                <span>{share.member.displayName}</span>
+                <span className="amount">{rupiah(share.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="row" style={{ gap: 8 }}>
+            {expense.receiptUrl && (
+              <a className="btn btn-ghost btn-small" href={expense.receiptUrl} target="_blank" rel="noreferrer">
+                <Paperclip size={15} aria-hidden="true" /> View receipt
+              </a>
+            )}
+            {canManage && (
+              <>
+                <button className="btn btn-ghost btn-small" type="button" disabled={action.busy} onClick={() => fileInput.current?.click()}>
+                  <Upload size={15} aria-hidden="true" /> {expense.receiptUrl ? 'Replace receipt' : 'Add receipt'}
+                </button>
+                <button className="btn btn-ghost btn-small danger-text" type="button" disabled={action.busy} onClick={remove}>
+                  <Trash2 size={15} aria-hidden="true" /> Delete
+                </button>
+                <input ref={fileInput} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden onChange={uploadReceipt} />
+              </>
+            )}
           </div>
-        )}
-      </td>
-    </tr>
+        </div>
+      )}
+    </li>
   );
 }
 
 // new expense form; viewers can only record what they paid
-function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMember; onAdded: () => void }) {
+function AddExpenseCard({
+  trip,
+  me,
+  onAdded,
+  onClose,
+}: {
+  trip: TripDetail;
+  me: TripMember;
+  onAdded: () => void;
+  onClose: () => void;
+}) {
   const canEdit = me.role !== 'VIEWER';
   const everyone = trip.members.map((m) => m.id);
   const [title, setTitle] = useState('');
@@ -236,29 +271,31 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
   const [participantIds, setParticipantIds] = useState<string[]>(everyone);
   const action = useAction();
 
-  const perPerson = type === 'SHARED' && participantIds.length > 0 ? Math.floor(Number(amount || 0) / participantIds.length) : 0;
+  const shared = type === 'SHARED';
+  const perPerson = shared && participantIds.length > 0 ? Math.ceil(Number(amount || 0) / participantIds.length) : 0;
 
   // adds or removes someone from the split
   function toggle(id: string) {
     setParticipantIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   }
 
-  // saves the expense and resets the form
+  // saves the expense and keeps the form open for the next one
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const ok = await action.run(() =>
-      api(`/trips/${trip.id}/expenses`, {
-        method: 'POST',
-        body: {
-          title,
-          amount: Number(amount),
-          spentOn,
-          category,
-          type,
-          paidById,
-          ...(type === 'SHARED' && { participantIds }),
-        },
-      }),
+    const ok = await action.run(
+      () =>
+        api(`/trips/${trip.id}/expenses`, {
+          method: 'POST',
+          body: {
+            title,
+            amount: Number(amount),
+            spentOn,
+            category,
+            type,
+            paidById,
+            ...(shared && { participantIds }),
+          },
+        }),
       'Expense added',
     );
     if (ok) {
@@ -269,25 +306,56 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
   }
 
   return (
-    <section className="card">
-      <p className="eyebrow">New expense</p>
-      <form className="form-grid" style={{ gap: 12 }} onSubmit={handleSubmit}>
+    <section className="card reveal">
+      <div className="card-title">
+        <h3>New expense</h3>
+        <button type="button" className="btn btn-ghost btn-small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <form className="form-grid" onSubmit={handleSubmit}>
         {Boolean(action.error) && (
           <div className="full">
             <ErrorAlert error={action.error} />
           </div>
         )}
         <Field label="What was it?" required maxLength={120} placeholder="Seafood dinner" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Field label="Amount (Rp)" type="number" required min={1} step={1} placeholder="300000" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Field label="Date" type="date" required value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
-        <div>
-          <SelectField label="Category" value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} options={CATEGORY_OPTIONS} />
+        <Field
+          label="Amount (Rp)"
+          type="number"
+          required
+          min={1}
+          step={1}
+          placeholder="300000"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+
+        <div className="field full">
+          <span className="field-label">Category</span>
+          <div className="choice-chips" role="radiogroup" aria-label="Category">
+            {EXPENSE_CATEGORIES.map((c) => {
+              const Icon = CATEGORY_ICON[c];
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === c}
+                  className={category === c ? 'active' : ''}
+                  onClick={() => setCategory(c)}
+                >
+                  <Icon size={15} aria-hidden="true" /> {CATEGORY_LABEL[c]}
+                </button>
+              );
+            })}
+          </div>
           {FIXED_CATEGORIES.includes(category) && (
-            <span className="field-hint" style={{ display: 'block', marginTop: 6 }}>
-              Covered by the planned budget: it does not use up the money left for food and the rest.
-            </span>
+            <span className="field-hint">Doesn't count against the budget left to spend.</span>
           )}
         </div>
+
+        <Field label="Date" type="date" required value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
         <SelectField
           label="Paid by"
           value={paidById}
@@ -295,18 +363,22 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
           onChange={(e) => setPaidById(e.target.value)}
           options={trip.members.map((m) => ({ value: m.id, label: m.id === me.id ? `${m.displayName} (you)` : m.displayName }))}
         />
-        <SelectField
-          label="Who carries it?"
-          value={type}
-          onChange={(e) => setType(e.target.value as ExpenseType)}
-          options={[
-            { value: 'SHARED', label: 'Shared — split equally' },
-            { value: 'PERSONAL', label: 'Personal — only the payer' },
-          ]}
-        />
-        {type === 'SHARED' && (
-          <fieldset className="field full" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend style={{ fontSize: '0.85rem', marginBottom: 6 }}>Split between</legend>
+
+        <div className="full">
+          <Segmented
+            label="Who pays for it?"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: 'SHARED', label: 'Shared, split equally' },
+              { value: 'PERSONAL', label: 'Only the payer' },
+            ]}
+          />
+        </div>
+
+        {shared && (
+          <fieldset className="field full split-field reveal">
+            <legend className="field-label">Split between</legend>
             <div className="checks">
               {trip.members.map((m) => (
                 <label key={m.id}>
@@ -315,15 +387,18 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
                 </label>
               ))}
             </div>
-            {perPerson > 0 && (
-              <span className="field-hint" style={{ marginTop: 6 }}>
-                About {rupiah(perPerson)} per person
-              </span>
-            )}
+            <span className="field-hint">
+              {participantIds.length === 0
+                ? 'Pick at least one person.'
+                : perPerson > 0
+                  ? `${rupiah(perPerson)} each for ${participantIds.length} ${participantIds.length === 1 ? 'person' : 'people'}`
+                  : `${participantIds.length} ${participantIds.length === 1 ? 'person' : 'people'}`}
+            </span>
           </fieldset>
         )}
-        <div className="full">
-          <button className="btn" type="submit" disabled={action.busy || (type === 'SHARED' && participantIds.length === 0)}>
+
+        <div className="full row">
+          <button className="btn" type="submit" disabled={action.busy || (shared && participantIds.length === 0)}>
             {action.busy ? 'Saving…' : 'Add expense'}
           </button>
         </div>

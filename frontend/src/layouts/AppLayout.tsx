@@ -1,8 +1,11 @@
 import { House, LogOut, Luggage, Mail, UserRound } from 'lucide-react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { Avatar } from '../components/Avatar';
 import { Logo } from '../components/Logo';
+import type { MyInvitation } from '../lib/types';
+import { useApi } from '../lib/useApi';
 
 // main navigation from the requirements: home, my trips, invitations, profile
 const NAV = [
@@ -16,6 +19,30 @@ const NAV = [
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const invitations = useApi<MyInvitation[]>('/invitations');
+  const { reload } = invitations;
+  const pending = invitations.data?.length ?? 0;
+  const firstPage = useRef(true);
+
+  // checks for new invitations on every page change (not the first: useApi just loaded them)
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    reload();
+  }, [location.pathname, reload]);
+
+  // once a minute while the app is open, and right after one is answered
+  useEffect(() => {
+    const timer = window.setInterval(reload, 60_000);
+    window.addEventListener('invitations-changed', reload);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('invitations-changed', reload);
+    };
+  }, [reload]);
 
   // logs out, then goes to the login page
   async function handleLogout() {
@@ -39,6 +66,11 @@ export function AppLayout() {
             <NavLink key={to} to={to} end={end}>
               <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
               <span>{label}</span>
+              {to === '/invitations' && pending > 0 && (
+                <span className="nav-count" aria-label={`${pending} new`}>
+                  {pending > 9 ? '9+' : pending}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -68,6 +100,11 @@ export function AppLayout() {
           <NavLink key={to} to={to} end={end}>
             <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
             <span>{label}</span>
+            {to === '/invitations' && pending > 0 && (
+              <span className="nav-count" aria-label={`${pending} new`}>
+                {pending > 9 ? '9+' : pending}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

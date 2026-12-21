@@ -49,10 +49,7 @@ export function RegisterPage() {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
-      <div>
-        <p className="eyebrow">Start planning</p>
-        <h1>Create your account</h1>
-      </div>
+      <h1>Sign up</h1>
       <ErrorAlert error={error} />
       <Field label="Full name" autoComplete="name" value={form.name} onChange={update('name')} error={shown('name')} />
       <Field

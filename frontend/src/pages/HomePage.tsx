@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Compass, Luggage, Plane, Plus, Sparkles, Sunrise } from 'lucide-react';
+import { ArrowRight, Luggage, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { Arches } from '../components/Arches';
@@ -8,9 +8,6 @@ import { daysUntil, STATUS_LABEL } from '../lib/format';
 import { TRIP_STATUSES } from '../lib/types';
 import type { Paginated, TripListItem, TripStats } from '../lib/types';
 import { useApi } from '../lib/useApi';
-
-// an icon per trip status for the stat cards
-const STATUS_ICON = { DRAFT: Sparkles, PLANNING: Compass, UPCOMING: Plane, ONGOING: Sunrise, COMPLETED: CircleCheck };
 
 // home (ar-06): greeting, trip counts per status and the next trips.
 export function HomePage() {
@@ -29,12 +26,12 @@ export function HomePage() {
         <Arches />
         <div>
           <p className="eyebrow">{greeting()}</p>
-          <h1>Hello, {firstName}.</h1>
+          <h1>Hi, {firstName}</h1>
         </div>
         <p className="lede">
           {nextTrip
             ? `${nextTrip.title} starts in ${daysUntil(nextTrip.startDate!)} ${daysUntil(nextTrip.startDate!) === 1 ? 'day' : 'days'}.`
-            : 'Where to next? Start a trip and invite your travel companions.'}
+            : 'No upcoming trips yet.'}
         </p>
         <div className="row">
           <Link className="btn btn-light" to="/trips/new">
@@ -47,36 +44,26 @@ export function HomePage() {
       </section>
 
       <section>
-        <p className="eyebrow">At a glance</p>
+        <h3 style={{ marginBottom: 12 }}>Your trips</h3>
         <ErrorAlert error={stats.error} />
         <div className="stats">
           <Link className="stat" to="/trips">
-            <span className="stat-icon" aria-hidden="true">
-              <Luggage size={18} />
-            </span>
             <span className="value">{stats.data?.total ?? '–'}</span>
             <span className="label">All trips</span>
           </Link>
-          {TRIP_STATUSES.map((status) => {
-            const Icon = STATUS_ICON[status];
-            return (
-              <Link key={status} className="stat" to={`/trips?status=${status}`}>
-                <span className="stat-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <span className="value">{stats.data?.[status] ?? '–'}</span>
-                <span className="label">{STATUS_LABEL[status]}</span>
-              </Link>
-            );
-          })}
+          {TRIP_STATUSES.map((status) => (
+            <Link key={status} className="stat" to={`/trips?status=${status}`}>
+              <span className="value">{stats.data?.[status] ?? '–'}</span>
+              <span className="label">{STATUS_LABEL[status]}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
       <section>
         <div className="page-header" style={{ marginBottom: 16 }}>
           <div>
-            <p className="eyebrow">{next.data?.data.length ? 'Coming up' : 'Recently created'}</p>
-            <h2>{next.data?.data.length ? 'Your next journeys' : 'Your trips'}</h2>
+                        <h2>{next.data?.data.length ? 'Upcoming' : 'Recent'}</h2>
           </div>
           <Link className="text-link" to="/trips">
             See all <ArrowRight size={16} aria-hidden="true" />
@@ -107,9 +94,9 @@ export function HomePage() {
       {user && !user.avatarUrl && (
         <section className="card card-stone row">
           <div style={{ flex: 1, minWidth: 220 }}>
-            <h3>Complete your profile</h3>
+            <h3>Add a profile photo</h3>
             <p className="muted" style={{ marginTop: 4 }}>
-              Add a photo so fellow travellers recognise you.
+              So the people you travel with know it's you.
             </p>
           </div>
           <Link className="btn btn-ghost" to="/profile">

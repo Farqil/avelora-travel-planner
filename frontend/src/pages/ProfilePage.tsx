@@ -17,9 +17,7 @@ export function ProfilePage() {
   return (
     <>
       <header className="page-header">
-        <p className="eyebrow">Profile</p>
-        <h1>Your account</h1>
-        <hr className="rule" />
+        <h1>Profile</h1>
       </header>
       <div className="stack">
         <AvatarCard user={user} onChange={setUser} />

@@ -219,9 +219,9 @@ function InviteCard({
   return (
     <section className="card">
       <p className="eyebrow">Invite</p>
-      <h3 style={{ marginBottom: 4 }}>Plan it together</h3>
+      <h3 style={{ marginBottom: 4 }}>Invite by email</h3>
       <p className="muted" style={{ marginBottom: 14 }}>
-        They get an email and accept from their Invitations page. No account yet? They sign up with the same email.
+        They'll get an email and can join from the Invitations page.
       </p>
       <form className="stack" style={{ gap: 12 }} onSubmit={handleSubmit}>
         <ErrorAlert error={action.error} />
@@ -281,8 +281,7 @@ function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void
     <section className="card card-stone">
       <h3 style={{ marginBottom: 4 }}>Add a guest</h3>
       <p className="muted" style={{ marginBottom: 14 }}>
-        For travellers without an account. If they sign up later, invite them and pick their guest name to keep
-        their history.
+        For someone without an account. You can invite them later.
       </p>
       <form className="stack" style={{ gap: 12 }} onSubmit={handleSubmit}>
         <ErrorAlert error={action.error} />

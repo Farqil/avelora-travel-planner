@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
-  CalendarDays,
   CalendarRange,
   ClipboardList,
   HandCoins,
   LayoutDashboard,
-  MapPin,
   Receipt,
   Users,
   Wallet,
@@ -43,20 +41,11 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
         <div className="trip-banner-text">
           <StatusBadge status={trip.status} />
           <h1>{trip.title}</h1>
-          <div className="chips">
-            <span className="chip">
-              <MapPin size={15} aria-hidden="true" />
-              {trip.destination ?? 'Destination not set'}
-            </span>
-            <span className="chip">
-              <CalendarDays size={15} aria-hidden="true" />
-              {dates ?? 'Dates not set'}
-            </span>
-            <span className="chip">
-              <Users size={15} aria-hidden="true" />
-              {travellers} {travellers === 1 ? 'traveller' : 'travellers'}
-            </span>
-          </div>
+          <p className="trip-meta">
+            {[trip.destination, dates, `${travellers} ${travellers === 1 ? 'traveller' : 'travellers'}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
         </div>
       </section>
 

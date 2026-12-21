@@ -58,8 +58,7 @@ export function TripsPage() {
     <>
       <header className="page-header">
         <div>
-          <p className="eyebrow">My trips</p>
-          <h1>Every journey, in one place</h1>
+          <h1>My trips</h1>
         </div>
         <Link className="btn" to="/trips/new">
           <Plus size={18} aria-hidden="true" /> New trip

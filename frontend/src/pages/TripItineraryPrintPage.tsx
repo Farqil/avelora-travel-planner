@@ -68,7 +68,7 @@ export function TripItineraryPrintPage() {
             <table className="print-table">
               <tbody>
                 {day.entries.map((entry) => (
-                  <tr key={`${entry.kind}-${entry.sourceId}`}>
+                  <tr key={`${entry.kind}-${entry.sourceId}-${entry.returnLeg}`}>
                     <td className="print-time">{entryTime(entry)}</td>
                     <td>
                       <strong>{entryHeading(entry)}</strong>

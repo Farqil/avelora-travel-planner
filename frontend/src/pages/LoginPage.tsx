@@ -42,10 +42,7 @@ export function LoginPage() {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
-      <div>
-        <p className="eyebrow">Welcome back</p>
-        <h1>Log in</h1>
-      </div>
+      <h1>Log in</h1>
       <ErrorAlert error={error} />
       <Field
         label="Email"
