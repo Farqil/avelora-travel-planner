@@ -19,7 +19,7 @@ interface Share {
   amount: number;
 }
 
-/** the requirements' trip: andi (owner), budi (guest), citra (editor), dinda (viewer) */
+// the requirements' trip: andi (owner), budi (guest), citra (editor), dinda (viewer)
 describe('Finance: expenses, contributions, summary, settlement (e2e)', () => {
   let app: NestExpressApplication;
   let dataSource: DataSource;
@@ -29,13 +29,13 @@ describe('Finance: expenses, contributions, summary, settlement (e2e)', () => {
   let dinda: TestUser;
   let stranger: TestUser;
   let tripId: string;
-  /** member ids. */
+  // member ids.
   let m: { andi: string; budi: string; citra: string; dinda: string };
 
   const api = () => request(app.getHttpServer());
   const DATE = '2026-12-24';
 
-  /** adds a registered user straight in the database */
+  // adds a registered user straight in the database
   async function addMember(
     user: TestUser,
     role: 'EDITOR' | 'VIEWER',
@@ -620,7 +620,7 @@ describe('Finance: expenses, contributions, summary, settlement (e2e)', () => {
   });
 
   describe('GET /api/trips/:tripId/finance (summary and settlement)', () => {
-    /** the requirements' example: budget rp 2.200.000, fixed rp 1.500.000 */
+    // the requirements' example: budget rp 2.200.000, fixed rp 1.500.000
     beforeEach(async () => {
       const plan = (path: string, body: Record<string, unknown>) =>
         api()

@@ -4,7 +4,7 @@ import { User } from './entities/user.entity';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
-/** user accounts and profiles; UsersService is shared with auth */
+// user accounts and profiles; UsersService is shared with auth
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
   controllers: [UsersController],

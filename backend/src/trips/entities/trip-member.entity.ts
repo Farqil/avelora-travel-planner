@@ -10,7 +10,7 @@ import {
 import { User } from '../../users/entities/user.entity';
 import { Trip } from './trip.entity';
 
-/** what a member may do in a trip */
+// what a member may do in a trip
 export enum TripRole {
   OWNER = 'OWNER',
   EDITOR = 'EDITOR',
@@ -27,12 +27,12 @@ export const ROLE_RANK: Record<TripRole, number> = {
 // roles an invitation or role change can give; the owner is always the creator
 export const ASSIGNABLE_ROLES = [TripRole.EDITOR, TripRole.VIEWER] as const;
 
-/** "EDITOR" -> "Editor", for emails */
+// "EDITOR" -> "Editor", for emails
 export function roleLabel(role: TripRole): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }
 
-/** a traveller in a trip: a user, or a guest without an account (userId null) */
+// a traveller in a trip: a user, or a guest without an account (userId null)
 @Entity('trip_members')
 // one row per user per trip (ar-54); postgres allows many nulls, so many guests are fine
 @Index(['tripId', 'userId'], { unique: true })
@@ -64,7 +64,7 @@ export class TripMember {
   @CreateDateColumn()
   joinedAt: Date;
 
-  /** true for a guest; @Expose sends this getter in json */
+  // true for a guest; @Expose sends this getter in json
   @Expose()
   get isGuest(): boolean {
     return this.userId === null;

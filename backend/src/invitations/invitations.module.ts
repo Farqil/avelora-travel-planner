@@ -6,7 +6,7 @@ import { TripInvitation } from './entities/trip-invitation.entity';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 
-/** invite by email, accept, decline, cancel */
+// invite by email, accept, decline, cancel
 @Module({
   imports: [
     TypeOrmModule.forFeature([TripInvitation]),

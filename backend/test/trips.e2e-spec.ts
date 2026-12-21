@@ -20,7 +20,7 @@ describe('Trips (e2e)', () => {
 
   const api = () => request(app.getHttpServer());
 
-  /** creates a trip as `user` through the api and returns its body. */
+  // creates a trip as `user` through the api and returns its body.
   async function createTrip(
     user: TestUser,
     body: Record<string, unknown> = {},
@@ -33,7 +33,7 @@ describe('Trips (e2e)', () => {
     return res.body as { id: string } & Record<string, unknown>;
   }
 
-  /** adds a member straight in the database, a shortcut for permission tests */
+  // adds a member straight in the database, a shortcut for permission tests
   async function addMember(tripId: string, user: TestUser, role: TripRole) {
     await dataSource.query(
       `INSERT INTO trip_members ("tripId", "userId", "displayName", role) VALUES ($1, $2, $3, $4)`,

@@ -7,7 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RefreshToken } from './entities/refresh-token.entity';
 
-/** register, login, refresh and logout */
+// register, login, refresh and logout
 @Module({
   imports: [
     UsersModule,

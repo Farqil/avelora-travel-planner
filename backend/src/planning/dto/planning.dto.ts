@@ -36,7 +36,7 @@ const URL_MESSAGE = {
 
 // price-origin fields are never accepted from a client
 
-/** post /trips/:tripId/plan/transports body */
+// post /trips/:tripId/plan/transports body
 export class CreateTransportDto {
   @IsEnum(TransportMode)
   mode: TransportMode;
@@ -86,7 +86,7 @@ export class CreateTransportDto {
   pricing: Pricing;
 }
 
-/** post /trips/:tripId/plan/stays body */
+// post /trips/:tripId/plan/stays body
 export class CreateStayDto {
   @Transform(trim)
   @IsString()
@@ -130,7 +130,7 @@ export class CreateStayDto {
   bookingUrl?: string | null;
 }
 
-/** post /trips/:tripId/plan/spending body: paid from the spendable budget */
+// post /trips/:tripId/plan/spending body: paid from the spendable budget
 export class CreateSpendingDto {
   @IsIn(SPENDING_CATEGORIES, {
     message: `category must be one of: ${SPENDING_CATEGORIES.join(', ')}`,
@@ -177,7 +177,7 @@ export class CreateSpendingDto {
   pricing: Pricing;
 }
 
-/** patch body for a transport leg: the same fields, all optional */
+// patch body for a transport leg: the same fields, all optional
 export class UpdateTransportDto {
   @IsOptional() @IsEnum(TransportMode) mode?: TransportMode;
   @IsOptional() @Transform(trim) @IsString() @Length(1, 120) origin?: string;
@@ -204,7 +204,7 @@ export class UpdateTransportDto {
   @IsOptional() @IsEnum(Pricing) pricing?: Pricing;
 }
 
-/** patch body for a stay: the same fields, all optional */
+// patch body for a stay: the same fields, all optional
 export class UpdateStayDto {
   @IsOptional() @Transform(trim) @IsString() @Length(1, 120) name?: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(200) location?:
@@ -227,7 +227,7 @@ export class UpdateStayDto {
   bookingUrl?: string | null;
 }
 
-/** patch body for planned spending: the same fields, all optional */
+// patch body for planned spending: the same fields, all optional
 export class UpdateSpendingDto {
   @IsOptional() @IsIn(SPENDING_CATEGORIES) category?: SpendingCategory;
   @IsOptional() @Transform(trim) @IsString() @Length(1, 120) title?: string;
@@ -246,7 +246,7 @@ export class UpdateSpendingDto {
   @IsOptional() @IsEnum(Pricing) pricing?: Pricing;
 }
 
-/** patch /trips/:tripId/budget body: one budget per person for everyone (ar-32) */
+// patch /trips/:tripId/budget body: one budget per person for everyone (ar-32)
 export class SetBudgetDto {
   @IsInt()
   @Min(0)

@@ -17,12 +17,12 @@ import { MinTripRole, TripRoleGuard } from '../trips/trip-role.guard';
 import { CreateInvitationDto } from './dto/invitation.dto';
 import { InvitationsService } from './invitations.service';
 
-/** invitations: /trips/:tripId/invitations for the inviter, /invitations for the invitee */
+// invitations: /trips/:tripId/invitations for the inviter, /invitations for the invitee
 @Controller()
 export class InvitationsController {
   constructor(private readonly invitationsService: InvitationsService) {}
 
-  /** post /api/trips/:tripId/invitations: invite by email, optionally claiming a guest */
+  // post /api/trips/:tripId/invitations: invite by email, optionally claiming a guest
   @Post('trips/:tripId/invitations')
   @UseGuards(TripRoleGuard)
   @MinTripRole(TripRole.EDITOR)
@@ -30,7 +30,7 @@ export class InvitationsController {
     return this.invitationsService.invite(me, dto);
   }
 
-  /** get /api/trips/:tripId/invitations: the trip's open invitations */
+  // get /api/trips/:tripId/invitations: the trip's open invitations
   @Get('trips/:tripId/invitations')
   @UseGuards(TripRoleGuard)
   @MinTripRole(TripRole.EDITOR)
@@ -38,7 +38,7 @@ export class InvitationsController {
     return this.invitationsService.listForTrip(me.tripId);
   }
 
-  /** delete /api/trips/:tripId/invitations/:invitationId: withdraws one */
+  // delete /api/trips/:tripId/invitations/:invitationId: withdraws one
   @Delete('trips/:tripId/invitations/:invitationId')
   @UseGuards(TripRoleGuard)
   @MinTripRole(TripRole.EDITOR)
@@ -50,13 +50,13 @@ export class InvitationsController {
     return { message: 'Invitation cancelled' };
   }
 
-  /** get /api/invitations: invitations sent to my email */
+  // get /api/invitations: invitations sent to my email
   @Get('invitations')
   listMine(@CurrentUser() user: AuthUser) {
     return this.invitationsService.listMine(user);
   }
 
-  /** post /api/invitations/:invitationId/accept: joins the trip */
+  // post /api/invitations/:invitationId/accept: joins the trip
   @Post('invitations/:invitationId/accept')
   @HttpCode(200)
   async accept(
@@ -67,7 +67,7 @@ export class InvitationsController {
     return { message: 'Invitation accepted', tripId };
   }
 
-  /** post /api/invitations/:invitationId/decline */
+  // post /api/invitations/:invitationId/decline
   @Post('invitations/:invitationId/decline')
   @HttpCode(200)
   async decline(

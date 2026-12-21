@@ -7,7 +7,7 @@ import { TransportPlan } from './entities/transport-plan.entity';
 import { PlanningController } from './planning.controller';
 import { PlanningService } from './planning.service';
 
-/** the plan and the budget; finance and itinerary read the plan through PlanningService */
+// the plan and the budget; finance and itinerary read the plan through PlanningService
 @Module({
   imports: [
     TypeOrmModule.forFeature([TransportPlan, StayPlan, SpendingPlan]),

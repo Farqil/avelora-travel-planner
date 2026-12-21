@@ -9,7 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { AppRequest } from '../types';
 
-/** global guard: checks the bearer token and puts the user on the request */
+// global guard: checks the bearer token and puts the user on the request
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(

@@ -22,17 +22,17 @@ import {
   canActForOthers,
 } from './finance.rules';
 
-/** an amount per category */
+// an amount per category
 export type ByCategory = Record<ExpenseCategory, number>;
 
-/** every category at 0 */
+// every category at 0
 function emptyByCategory(): ByCategory {
   return Object.fromEntries(
     Object.values(ExpenseCategory).map((c) => [c, 0]),
   ) as ByCategory;
 }
 
-/** one traveller's money, in rupiah (ar-40) */
+// one traveller's money, in rupiah (ar-40)
 export interface MemberSummary {
   memberId: string;
   displayName: string;
@@ -55,7 +55,7 @@ export interface MemberSummary {
   costByCategory: ByCategory;
 }
 
-/** get /trips/:tripId/finance */
+// get /trips/:tripId/finance
 export interface FinanceSummary {
   // the same for every traveller (ar-32); 0 = not set
   budgetPerPerson: number;
@@ -86,7 +86,7 @@ export class FinanceService {
     private readonly planning: PlanningService,
   ) {}
 
-  /** a trip's contributions, newest first */
+  // a trip's contributions, newest first
   listContributions(tripId: string): Promise<Contribution[]> {
     return this.contributions.find({
       where: { tripId },
@@ -94,7 +94,7 @@ export class FinanceService {
     });
   }
 
-  /** records a contribution; viewers only for themselves */
+  // records a contribution; viewers only for themselves
   async addContribution(
     me: TripMember,
     dto: CreateContributionDto,
@@ -115,7 +115,7 @@ export class FinanceService {
     return this.contributions.findOneByOrFail({ id });
   }
 
-  /** deletes a contribution; viewers only their own */
+  // deletes a contribution; viewers only their own
   async removeContribution(
     me: TripMember,
     contributionId: string,
@@ -129,7 +129,7 @@ export class FinanceService {
     await this.contributions.delete(contribution.id);
   }
 
-  /** the trip's money in one view, added up in memory */
+  // the trip's money in one view, added up in memory
   async summary(tripId: string): Promise<FinanceSummary> {
     // no eager joins: only ids and amounts are needed here
     const lean = { loadEagerRelations: false };

@@ -20,10 +20,10 @@ export const RECEIPT_TYPES: Record<string, string[]> = {
 
 export const MB = 1024 * 1024;
 
-/** the folder every upload lives in */
+// the folder every upload lives in
 const uploadRoot = () => resolve(process.env.UPLOAD_DIR ?? 'uploads');
 
-/** multer options: random file names, wrong type -> 400, too big -> 413 */
+// multer options: random file names, wrong type -> 400, too big -> 413
 export function uploadOptions(
   folder: string,
   allowed: Record<string, string[]>,
@@ -57,12 +57,12 @@ export function uploadOptions(
   };
 }
 
-/** public url of a stored file, e.g. "/uploads/avatars/<uuid>.png" */
+// public url of a stored file, e.g. "/uploads/avatars/<uuid>.png"
 export function publicPath(folder: string, file: Express.Multer.File): string {
   return `/uploads/${folder}/${file.filename}`;
 }
 
-/** removes a stored file; a missing file is fine, a path outside uploads is ignored */
+// removes a stored file; a missing file is fine, a path outside uploads is ignored
 export async function deleteUpload(url: string | null): Promise<void> {
   if (!url?.startsWith('/uploads/')) return;
   const root = uploadRoot();

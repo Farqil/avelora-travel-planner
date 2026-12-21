@@ -5,26 +5,26 @@ import { deleteUpload } from '../common/upload/upload.options';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { User } from './entities/user.entity';
 
-/** reads and updates user accounts */
+// reads and updates user accounts
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
 
-  /** one user, or 404 */
+  // one user, or 404
   async findById(id: string): Promise<User> {
     const user = await this.users.findOneBy({ id });
     if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
-  /** looks a user up by email (case-insensitive) */
+  // looks a user up by email (case-insensitive)
   findByEmail(email: string): Promise<User | null> {
     return this.users.findOneBy({ email: email.toLowerCase() });
   }
 
-  /** like findByEmail but with the password hash: for login only */
+  // like findByEmail but with the password hash: for login only
   findByEmailWithPassword(email: string): Promise<User | null> {
     return this.users
       .createQueryBuilder('user')
@@ -33,7 +33,7 @@ export class UsersService {
       .getOne();
   }
 
-  /** creates a user and reads it back without the password hash */
+  // creates a user and reads it back without the password hash
   async create(data: {
     email: string;
     name: string;
@@ -45,14 +45,14 @@ export class UsersService {
     return this.findById(saved.id);
   }
 
-  /** changes name, phone or home city */
+  // changes name, phone or home city
   async updateProfile(id: string, dto: UpdateProfileDto): Promise<User> {
     const user = await this.findById(id);
     Object.assign(user, dto);
     return this.users.save(user);
   }
 
-  /** stores a new avatar and deletes the old file */
+  // stores a new avatar and deletes the old file
   async setAvatar(id: string, avatarUrl: string): Promise<User> {
     const user = await this.findById(id);
     const previous = user.avatarUrl;

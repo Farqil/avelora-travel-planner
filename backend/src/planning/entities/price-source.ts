@@ -1,6 +1,6 @@
 import { Column } from 'typeorm';
 
-/** where a planned price comes from (docs/DATA_SOURCES.md) */
+// where a planned price comes from (docs/DATA_SOURCES.md)
 export enum PriceLabel {
   OWN_QUOTE = 'OWN_QUOTE',
   INDICATIVE = 'INDICATIVE',
@@ -8,7 +8,7 @@ export enum PriceLabel {
   REALTIME = 'REALTIME',
 }
 
-/** price-origin columns shared by transport and stays, ready for a provider api */
+// price-origin columns shared by transport and stays, ready for a provider api
 export abstract class PriceSource {
   // manual entries keep the default
   @Column({ type: 'enum', enum: PriceLabel, default: PriceLabel.OWN_QUOTE })

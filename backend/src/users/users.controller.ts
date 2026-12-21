@@ -20,24 +20,24 @@ import {
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
 
-/** the logged-in user's own profile */
+// the logged-in user's own profile
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  /** get /api/users/me */
+  // get /api/users/me
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.usersService.findById(user.id);
   }
 
-  /** patch /api/users/me: name, phone, home city */
+  // patch /api/users/me: name, phone, home city
   @Patch('me')
   update(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, dto);
   }
 
-  /** post /api/users/me/avatar: field "file", jpg/png/webp up to 2 mb */
+  // post /api/users/me/avatar: field "file", jpg/png/webp up to 2 mb
   @Post('me/avatar')
   @UseInterceptors(
     FileInterceptor('file', uploadOptions('avatars', IMAGE_TYPES, 2 * MB)),

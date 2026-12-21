@@ -22,7 +22,7 @@ const dateMessage = (field: string) => ({
   message: `${field} must be a date like 2026-12-24`,
 });
 
-/** post /trips body: only the title is required (ur-04) */
+// post /trips body: only the title is required (ur-04)
 export class CreateTripDto {
   @Transform(trim)
   @IsString()
@@ -62,7 +62,7 @@ export class CreateTripDto {
   status?: TripStatus;
 }
 
-/** patch /trips/:tripId body: null clears a field; title and status can't be cleared */
+// patch /trips/:tripId body: null clears a field; title and status can't be cleared
 export class UpdateTripDto {
   @ValidateIf((dto: UpdateTripDto) => dto.title !== undefined)
   @Transform(trim)
@@ -107,7 +107,7 @@ export class UpdateTripDto {
 export const TRIP_SORTS = ['newest', 'startDate', 'title'] as const;
 export type TripSort = (typeof TRIP_SORTS)[number];
 
-/** get /trips?search=bali&status=PLANNING&from=…&to=…&sort=startDate&page=1&limit=10 */
+// get /trips?search=bali&status=PLANNING&from=…&to=…&sort=startDate&page=1&limit=10
 export class ListTripsQueryDto extends PaginationQueryDto {
   // matches title, destination or origin, case-insensitive
   @IsOptional()

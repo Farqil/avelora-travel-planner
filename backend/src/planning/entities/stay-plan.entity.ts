@@ -9,7 +9,7 @@ import {
 import { Trip } from '../../trips/entities/trip.entity';
 import { PriceSource } from './price-source';
 
-/** a place to stay (ar-24, ar-25): price per room per night, like hotel offers */
+// a place to stay (ar-24, ar-25): price per room per night, like hotel offers
 @Entity('stay_plans')
 export class StayPlan extends PriceSource {
   @PrimaryGeneratedColumn('uuid')

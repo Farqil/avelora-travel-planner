@@ -20,7 +20,7 @@ import {
 import { Trip } from '../trips/entities/trip.entity';
 import { CreateGuestDto, UpdateMemberRoleDto } from './dto/member.dto';
 
-/** guests, roles and removing members, with the rules on who may do what */
+// guests, roles and removing members, with the rules on who may do what
 @Injectable()
 export class MembersService {
   private readonly webUrl: string;
@@ -35,7 +35,7 @@ export class MembersService {
     this.webUrl = config.get<string>('WEB_URL', 'http://localhost:5173');
   }
 
-  /** adds a traveller without an account (ar-14); counted everywhere like anyone else */
+  // adds a traveller without an account (ar-14); counted everywhere like anyone else
   addGuest(tripId: string, dto: CreateGuestDto): Promise<TripMember> {
     return this.members.save(
       this.members.create({
@@ -48,7 +48,7 @@ export class MembersService {
     );
   }
 
-  /** the owner gives a member another role (ur-07); the member gets an email */
+  // the owner gives a member another role (ur-07); the member gets an email
   async changeRole(
     tripId: string,
     memberId: string,
@@ -82,7 +82,7 @@ export class MembersService {
     return this.findInTrip(tripId, memberId);
   }
 
-  /** removes a member, or lets a member leave (rules in the class comment) */
+  // removes a member, or lets a member leave (rules in the class comment)
   async remove(me: TripMember, memberId: string): Promise<void> {
     const member = await this.findInTrip(me.tripId, memberId);
     if (member.role === TripRole.OWNER) {

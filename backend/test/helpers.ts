@@ -7,7 +7,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 
-/** boots the real app against the test database, set up like main.ts */
+// boots the real app against the test database, set up like main.ts
 export async function createTestApp(): Promise<{
   app: NestExpressApplication;
   dataSource: DataSource;
@@ -22,7 +22,7 @@ export async function createTestApp(): Promise<{
   return { app, dataSource: app.get(DataSource) };
 }
 
-/** empties every table so each test starts from a clean database. */
+// empties every table so each test starts from a clean database.
 export async function resetDatabase(dataSource: DataSource): Promise<void> {
   const tables = dataSource.entityMetadatas
     .map((entity) => `"${entity.tableName}"`)
@@ -30,7 +30,7 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
   await dataSource.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
 }
 
-/** deletes files the tests uploaded. */
+// deletes files the tests uploaded.
 export function removeTestUploads(): void {
   rmSync(resolve(process.env.UPLOAD_DIR ?? 'uploads-test'), {
     recursive: true,
@@ -45,11 +45,11 @@ export interface TestUser {
   email: string;
   name: string;
   accessToken: string;
-  /** the set-cookie header value(s), to send back as "cookie". */
+  // the set-cookie header value(s), to send back as "cookie".
   cookies: string[];
 }
 
-/** registers a user through the api and returns its tokens. */
+// registers a user through the api and returns its tokens.
 export async function registerUser(
   app: NestExpressApplication,
   overrides: Partial<{ email: string; name: string; password: string }> = {},
@@ -81,12 +81,12 @@ export function getCookies(res: request.Response): string[] {
   return Array.isArray(header) ? header : [header];
 }
 
-/** "authorization: bearer <token>" header for supertest's .set(). */
+// "authorization: bearer <token>" header for supertest's .set().
 export function bearer(token: string): [string, string] {
   return ['Authorization', `Bearer ${token}`];
 }
 
-/** a tiny but real png (1x1 pixel). */
+// a tiny but real png (1x1 pixel).
 export const PNG_1PX = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
   'base64',

@@ -41,7 +41,7 @@ export type StayView = StayPlan & {
 };
 export type SpendingView = SpendingPlan & { perPerson: number };
 
-/** get /trips/:tripId/plan: amounts in rupiah, per traveller unless named otherwise */
+// get /trips/:tripId/plan: amounts in rupiah, per traveller unless named otherwise
 export interface TripPlan {
   transports: TransportView[];
   stays: StayView[];
@@ -64,14 +64,14 @@ export interface TripPlan {
   budgetBelowPlan: boolean;
 }
 
-/** at least one night: check-out after check-in */
+// at least one night: check-out after check-in
 function assertStayDates(checkIn: string, checkOut: string): void {
   if (checkOut <= checkIn) {
     throw new BadRequestException(['checkOut must be after checkIn']);
   }
 }
 
-/** a time needs a day, an end needs a start, and the end comes after the start */
+// a time needs a day, an end needs a start, and the end comes after the start
 function assertSchedule(item: {
   date?: string | null;
   startTime?: string | null;
@@ -88,7 +88,7 @@ function assertSchedule(item: {
   }
 }
 
-/** the stored value unless the patch sends a new one (null included) */
+// the stored value unless the patch sends a new one (null included)
 const patched = <T>(next: T | undefined, stored: T): T =>
   next !== undefined ? next : stored;
 
@@ -105,7 +105,7 @@ export class PlanningService {
     private readonly members: Repository<TripMember>,
   ) {}
 
-  /** the whole plan with per-person costs and the budget, from five parallel queries */
+  // the whole plan with per-person costs and the budget, from five parallel queries
   async getPlan(tripId: string): Promise<TripPlan> {
     const [trip, transports, stays, spending, travellers] = await Promise.all([
       this.trips.findOneByOrFail({ id: tripId }),
@@ -180,7 +180,7 @@ export class PlanningService {
 
   // plan changes are saved even past the budget; budgetBelowPlan flags it
 
-  /** adds a transport leg */
+  // adds a transport leg
   async addTransport(
     tripId: string,
     dto: CreateTransportDto,
@@ -189,7 +189,7 @@ export class PlanningService {
     return this.getPlan(tripId);
   }
 
-  /** changes a transport leg */
+  // changes a transport leg
   async updateTransport(
     tripId: string,
     id: string,
@@ -200,21 +200,21 @@ export class PlanningService {
     return this.getPlan(tripId);
   }
 
-  /** removes a transport leg */
+  // removes a transport leg
   async removeTransport(tripId: string, id: string): Promise<TripPlan> {
     const leg = await this.findOr404(this.transports, tripId, id, 'Transport');
     await this.transports.delete(leg.id);
     return this.getPlan(tripId);
   }
 
-  /** adds a place to stay */
+  // adds a place to stay
   async addStay(tripId: string, dto: CreateStayDto): Promise<TripPlan> {
     assertStayDates(dto.checkIn, dto.checkOut);
     await this.stays.save(this.stays.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
 
-  /** changes a stay; dates are checked as they will be after the change */
+  // changes a stay; dates are checked as they will be after the change
   async updateStay(
     tripId: string,
     id: string,
@@ -229,21 +229,21 @@ export class PlanningService {
     return this.getPlan(tripId);
   }
 
-  /** removes a stay */
+  // removes a stay
   async removeStay(tripId: string, id: string): Promise<TripPlan> {
     const stay = await this.findOr404(this.stays, tripId, id, 'Accommodation');
     await this.stays.delete(stay.id);
     return this.getPlan(tripId);
   }
 
-  /** adds planned spending (with a day it is on the itinerary) */
+  // adds planned spending (with a day it is on the itinerary)
   async addSpending(tripId: string, dto: CreateSpendingDto): Promise<TripPlan> {
     assertSchedule(dto);
     await this.spending.save(this.spending.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
 
-  /** changes planned spending; day and times are checked as they will be after the change */
+  // changes planned spending; day and times are checked as they will be after the change
   async updateSpending(
     tripId: string,
     id: string,
@@ -260,14 +260,14 @@ export class PlanningService {
     return this.getPlan(tripId);
   }
 
-  /** removes planned spending */
+  // removes planned spending
   async removeSpending(tripId: string, id: string): Promise<TripPlan> {
     const item = await this.findOr404(this.spending, tripId, id, 'Plan item');
     await this.spending.delete(item.id);
     return this.getPlan(tripId);
   }
 
-  /** sets one budget for everyone; it must cover the whole plan per person */
+  // sets one budget for everyone; it must cover the whole plan per person
   async setBudget(tripId: string, dto: SetBudgetDto): Promise<TripPlan> {
     const plan = await this.getPlan(tripId);
     if (dto.budgetPerPerson < plan.plannedPerPerson) {

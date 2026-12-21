@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 
-/** one row per issued refresh token; only its sha-256 hash is stored */
+// one row per issued refresh token; only its sha-256 hash is stored
 @Entity('refresh_tokens')
 export class RefreshToken {
   @PrimaryGeneratedColumn('uuid')

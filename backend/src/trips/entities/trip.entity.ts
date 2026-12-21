@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { TripMember } from './trip-member.entity';
 
-/** where a trip is in its life */
+// where a trip is in its life
 export enum TripStatus {
   DRAFT = 'DRAFT',
   PLANNING = 'PLANNING',
@@ -17,7 +17,7 @@ export enum TripStatus {
   COMPLETED = 'COMPLETED',
 }
 
-/** a trip: the shared workspace everything else belongs to */
+// a trip: the shared workspace everything else belongs to
 @Entity('trips')
 export class Trip {
   @PrimaryGeneratedColumn('uuid')

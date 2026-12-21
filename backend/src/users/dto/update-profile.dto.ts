@@ -10,7 +10,7 @@ import {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-/** patch /api/users/me body: every field optional */
+// patch /api/users/me body: every field optional
 export class UpdateProfileDto {
   @IsOptional()
   @Transform(trim)

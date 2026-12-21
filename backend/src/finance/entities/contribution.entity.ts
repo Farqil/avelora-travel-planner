@@ -9,7 +9,7 @@ import {
 import { TripMember } from '../../trips/entities/trip-member.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 
-/** money a member prepared for the trip (ar-36) */
+// money a member prepared for the trip (ar-36)
 @Entity('contributions')
 export class Contribution {
   @PrimaryGeneratedColumn('uuid')

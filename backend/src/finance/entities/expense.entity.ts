@@ -11,7 +11,7 @@ import { TripMember } from '../../trips/entities/trip-member.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 import { ExpenseShare } from './expense-share.entity';
 
-/** what the money was spent on */
+// what the money was spent on
 export enum ExpenseCategory {
   TRANSPORT = 'TRANSPORT',
   ACCOMMODATION = 'ACCOMMODATION',
@@ -27,13 +27,13 @@ export const FIXED_CATEGORIES: ExpenseCategory[] = [
   ExpenseCategory.ACCOMMODATION,
 ];
 
-/** personal: the payer carries it; shared: split between chosen people (ar-38) */
+// personal: the payer carries it; shared: split between chosen people (ar-38)
 export enum ExpenseType {
   PERSONAL = 'PERSONAL',
   SHARED = 'SHARED',
 }
 
-/** money actually spent during the trip (ar-37) */
+// money actually spent during the trip (ar-37)
 @Entity('expenses')
 // the expenses list filters by trip and sorts by date
 @Index(['tripId', 'spentOn'])

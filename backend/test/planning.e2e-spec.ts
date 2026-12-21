@@ -9,7 +9,7 @@ import {
   TestUser,
 } from './helpers';
 
-/** planning: fixed cost, planned spending and the budget per person */
+// planning: fixed cost, planned spending and the budget per person
 describe('Planning: transport, accommodation, spending and budget per person (e2e)', () => {
   let app: NestExpressApplication;
   let dataSource: DataSource;

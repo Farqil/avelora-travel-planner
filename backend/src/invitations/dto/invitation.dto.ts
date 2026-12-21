@@ -5,7 +5,7 @@ import {
   TripRole,
 } from '../../trips/entities/trip-member.entity';
 
-/** post /trips/:tripId/invitations body */
+// post /trips/:tripId/invitations body
 export class CreateInvitationDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,

@@ -30,25 +30,25 @@ import {
 } from './dto/finance.dto';
 import { ExpensesService } from './expenses.service';
 
-/** a trip's expenses (ar-37 to ar-39); finance.rules.ts decides who may change what */
+// a trip's expenses (ar-37 to ar-39); finance.rules.ts decides who may change what
 @Controller('trips/:tripId/expenses')
 @UseGuards(TripRoleGuard)
 export class ExpensesController {
   constructor(private readonly expensesService: ExpensesService) {}
 
-  /** get /api/trips/:tripId/expenses: search, filters and pages */
+  // get /api/trips/:tripId/expenses: search, filters and pages
   @Get()
   list(@CurrentMember() me: TripMember, @Query() query: ListExpensesQueryDto) {
     return this.expensesService.list(me.tripId, query);
   }
 
-  /** post /api/trips/:tripId/expenses */
+  // post /api/trips/:tripId/expenses
   @Post()
   create(@CurrentMember() me: TripMember, @Body() dto: CreateExpenseDto) {
     return this.expensesService.create(me, dto);
   }
 
-  /** get /api/trips/:tripId/expenses/:expenseId */
+  // get /api/trips/:tripId/expenses/:expenseId
   @Get(':expenseId')
   findOne(
     @CurrentMember() me: TripMember,
@@ -57,7 +57,7 @@ export class ExpensesController {
     return this.expensesService.findOne(me.tripId, expenseId);
   }
 
-  /** patch /api/trips/:tripId/expenses/:expenseId */
+  // patch /api/trips/:tripId/expenses/:expenseId
   @Patch(':expenseId')
   update(
     @CurrentMember() me: TripMember,
@@ -67,7 +67,7 @@ export class ExpensesController {
     return this.expensesService.update(me, expenseId, dto);
   }
 
-  /** delete /api/trips/:tripId/expenses/:expenseId */
+  // delete /api/trips/:tripId/expenses/:expenseId
   @Delete(':expenseId')
   async remove(
     @CurrentMember() me: TripMember,
@@ -77,7 +77,7 @@ export class ExpensesController {
     return { message: 'Expense deleted' };
   }
 
-  /** post /api/trips/:tripId/expenses/:expenseId/receipt: image or pdf, 5 mb */
+  // post /api/trips/:tripId/expenses/:expenseId/receipt: image or pdf, 5 mb
   @Post(':expenseId/receipt')
   @UseInterceptors(
     FileInterceptor('file', uploadOptions('receipts', RECEIPT_TYPES, 5 * MB)),

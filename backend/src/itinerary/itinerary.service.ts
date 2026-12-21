@@ -10,7 +10,7 @@ import {
   ItineraryEntry,
 } from './itinerary.builder';
 
-/** get /trips/:tripId/itinerary */
+// get /trips/:tripId/itinerary
 export interface Itinerary {
   trip: {
     id: string;
@@ -27,7 +27,7 @@ export interface Itinerary {
   spendingPerPerson: number;
 }
 
-/** builds the itinerary and its calendar file from the plan */
+// builds the itinerary and its calendar file from the plan
 @Injectable()
 export class ItineraryService {
   constructor(
@@ -35,12 +35,12 @@ export class ItineraryService {
     private readonly planning: PlanningService,
   ) {}
 
-  /** the day-by-day itinerary */
+  // the day-by-day itinerary
   async get(tripId: string): Promise<Itinerary> {
     return (await this.build(tripId)).itinerary;
   }
 
-  /** the itinerary as an .ics file (ar-31), with a file name */
+  // the itinerary as an .ics file (ar-31), with a file name
   async calendar(
     tripId: string,
   ): Promise<{ content: string; fileName: string }> {

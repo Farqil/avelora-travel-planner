@@ -9,7 +9,7 @@ import {
   TestUser,
 } from './helpers';
 
-/** itinerary: built from the plan's transport, stays and dated activities */
+// itinerary: built from the plan's transport, stays and dated activities
 describe('Itinerary (e2e)', () => {
   let app: NestExpressApplication;
   let dataSource: DataSource;

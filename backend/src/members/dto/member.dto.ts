@@ -5,7 +5,7 @@ import {
   TripRole,
 } from '../../trips/entities/trip-member.entity';
 
-/** post /trips/:tripId/guests body (ar-14) */
+// post /trips/:tripId/guests body (ar-14)
 export class CreateGuestDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
@@ -15,7 +15,7 @@ export class CreateGuestDto {
   displayName: string;
 }
 
-/** patch /trips/:tripId/members/:memberId body (ar-16) */
+// patch /trips/:tripId/members/:memberId body (ar-16)
 export class UpdateMemberRoleDto {
   @IsIn(ASSIGNABLE_ROLES, { message: 'role must be EDITOR or VIEWER' })
   role: TripRole;

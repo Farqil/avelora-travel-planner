@@ -4,19 +4,19 @@ import { TripMember } from '../trips/entities/trip-member.entity';
 import { TripRoleGuard } from '../trips/trip-role.guard';
 import { ItineraryService } from './itinerary.service';
 
-/** itinerary tab: built from the plan (ar-27 to ar-31) */
+// itinerary tab: built from the plan (ar-27 to ar-31)
 @Controller('trips/:tripId/itinerary')
 @UseGuards(TripRoleGuard)
 export class ItineraryController {
   constructor(private readonly itineraryService: ItineraryService) {}
 
-  /** get /api/trips/:tripId/itinerary: any member */
+  // get /api/trips/:tripId/itinerary: any member
   @Get()
   get(@CurrentMember() me: TripMember) {
     return this.itineraryService.get(me.tripId);
   }
 
-  /** get /api/trips/:tripId/itinerary/calendar: an .ics file */
+  // get /api/trips/:tripId/itinerary/calendar: an .ics file
   @Get('calendar')
   async calendar(@CurrentMember() me: TripMember) {
     const { content, fileName } = await this.itineraryService.calendar(

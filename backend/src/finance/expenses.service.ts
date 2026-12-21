@@ -25,7 +25,7 @@ import {
   canActForOthers,
 } from './finance.rules';
 
-/** who carries how much: personal -> the payer, shared -> split equally (ar-38, ar-39) */
+// who carries how much: personal -> the payer, shared -> split equally (ar-38, ar-39)
 function buildShares(
   type: ExpenseType,
   amount: number,
@@ -37,7 +37,7 @@ function buildShares(
   return splitEvenly(amount, participantIds);
 }
 
-/** viewers may only record what they paid themselves */
+// viewers may only record what they paid themselves
 function assertCanPayAs(me: TripMember, paidById: string): void {
   if (!canActForOthers(me) && paidById !== me.id) {
     throw new ForbiddenException(
@@ -46,7 +46,7 @@ function assertCanPayAs(me: TripMember, paidById: string): void {
   }
 }
 
-/** escapes % and _ so a search looks for them literally */
+// escapes % and _ so a search looks for them literally
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 @Injectable()
@@ -65,7 +65,7 @@ export class ExpensesService {
     this.webUrl = config.get<string>('WEB_URL', 'http://localhost:5173');
   }
 
-  /** a trip's expenses with search, filters and pages, newest spending first */
+  // a trip's expenses with search, filters and pages, newest spending first
   async list(
     tripId: string,
     query: ListExpensesQueryDto,
@@ -110,7 +110,7 @@ export class ExpensesService {
     return paginated(data, total, query);
   }
 
-  /** one expense with its shares, or 404 */
+  // one expense with its shares, or 404
   async findOne(tripId: string, expenseId: string): Promise<Expense> {
     const expense = await this.expenses.findOne({
       where: { id: expenseId, tripId },
@@ -120,7 +120,7 @@ export class ExpensesService {
     return expense;
   }
 
-  /** records an expense with its shares in one save; shared ones email the participants */
+  // records an expense with its shares in one save; shared ones email the participants
   async create(me: TripMember, dto: CreateExpenseDto): Promise<Expense> {
     assertCanPayAs(me, dto.paidById);
     const parts = buildShares(
@@ -156,7 +156,7 @@ export class ExpensesService {
     return expense;
   }
 
-  /** changes an expense and recalculates its shares, in one transaction */
+  // changes an expense and recalculates its shares, in one transaction
   async update(
     me: TripMember,
     expenseId: string,
@@ -201,7 +201,7 @@ export class ExpensesService {
     return this.findOne(me.tripId, expense.id);
   }
 
-  /** deletes an expense (shares cascade) and its receipt file */
+  // deletes an expense (shares cascade) and its receipt file
   async remove(me: TripMember, expenseId: string): Promise<void> {
     const expense = await this.findOne(me.tripId, expenseId);
     assertCanManage(me, expense);
@@ -209,7 +209,7 @@ export class ExpensesService {
     await deleteUpload(expense.receiptUrl);
   }
 
-  /** attaches an uploaded receipt, or deletes the file if not allowed */
+  // attaches an uploaded receipt, or deletes the file if not allowed
   async setReceipt(
     me: TripMember,
     expenseId: string,

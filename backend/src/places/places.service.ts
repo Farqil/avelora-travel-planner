@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import countries from 'i18n-iso-countries';
 
-/** a city or country the traveller can pick (ar-20) */
+// a city or country the traveller can pick (ar-20)
 export interface Place {
   // "city:1635882" (geonames id) or "country:ID"
   id: string;
@@ -19,7 +19,7 @@ export interface Place {
   longitude: number | null;
 }
 
-/** one entry of the all-the-cities package */
+// one entry of the all-the-cities package
 interface RawCity {
   cityId: number;
   name: string;
@@ -29,7 +29,7 @@ interface RawCity {
   loc: { coordinates: [number, number] };
 }
 
-/** a city with its search keys worked out once */
+// a city with its search keys worked out once
 interface CityEntry {
   place: Place;
   key: string;
@@ -39,13 +39,13 @@ interface CityEntry {
   population: number;
 }
 
-/** a country with every english name and alias ("usa", "uk"…) */
+// a country with every english name and alias ("usa", "uk"…)
 interface CountryEntry {
   place: Place;
   keys: string[];
 }
 
-/** lowercase, no accents, single spaces: "São-Paulo" -> "sao paulo" */
+// lowercase, no accents, single spaces: "São-Paulo" -> "sao paulo"
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -55,19 +55,19 @@ export function normalize(text: string): string {
     .trim();
 }
 
-/** text starts with the query, or one of its words does: "labuan bajo" matches "bajo" */
+// text starts with the query, or one of its words does: "labuan bajo" matches "bajo"
 function matchesWord(text: string, query: string): boolean {
   return text.startsWith(query) || text.includes(` ${query}`);
 }
 
-/** offline search over ~135,000 world cities and every country, loaded on first use */
+// offline search over ~135,000 world cities and every country, loaded on first use
 @Injectable()
 export class PlacesService {
   private readonly logger = new Logger(PlacesService.name);
   private cities: CityEntry[] | null = null;
   private countryList: CountryEntry[] | null = null;
 
-  /** best matches for a query, countries first when asked for */
+  // best matches for a query, countries first when asked for
   search(query: string, limit: number, includeCountries: boolean): Place[] {
     this.load();
     // "kuta, lombok": before the comma is the place, after it the region or country

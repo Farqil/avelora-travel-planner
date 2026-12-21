@@ -1,6 +1,6 @@
 // money math without the database, all in whole rupiah
 
-/** splits an amount equally: 100 / 3 -> 34, 33, 33 */
+// splits an amount equally: 100 / 3 -> 34, 33, 33
 export function splitEvenly(
   amount: number,
   memberIds: string[],
@@ -15,14 +15,14 @@ export function splitEvenly(
   return parts;
 }
 
-/** one payment that settles debts */
+// one payment that settles debts
 export interface Transfer {
   fromMemberId: string;
   toMemberId: string;
   amount: number;
 }
 
-/** who pays whom to settle up: the biggest debtor pays the biggest creditor, repeat */
+// who pays whom to settle up: the biggest debtor pays the biggest creditor, repeat
 export function settle(balances: Map<string, number>): Transfer[] {
   const debtors = [...balances]
     .filter(([, balance]) => balance < 0)

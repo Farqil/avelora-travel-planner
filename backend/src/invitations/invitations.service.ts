@@ -19,7 +19,7 @@ import {
   TripInvitation,
 } from './entities/trip-invitation.entity';
 
-/** invitations by email (ar-13) with email notifications (ar-46) */
+// invitations by email (ar-13) with email notifications (ar-46)
 @Injectable()
 export class InvitationsService {
   private readonly webUrl: string;
@@ -38,7 +38,7 @@ export class InvitationsService {
     this.webUrl = config.get<string>('WEB_URL', 'http://localhost:5173');
   }
 
-  /** invites someone by email and emails them; `me` is the inviter */
+  // invites someone by email and emails them; `me` is the inviter
   async invite(
     me: TripMember,
     dto: CreateInvitationDto,
@@ -111,7 +111,7 @@ export class InvitationsService {
     });
   }
 
-  /** a trip's open invitations, newest first */
+  // a trip's open invitations, newest first
   listForTrip(tripId: string): Promise<TripInvitation[]> {
     return this.invitations.find({
       where: { tripId, status: InvitationStatus.PENDING },
@@ -120,13 +120,13 @@ export class InvitationsService {
     });
   }
 
-  /** withdraws an open invitation; the row stays as history, marked cancelled */
+  // withdraws an open invitation; the row stays as history, marked cancelled
   async cancel(tripId: string, invitationId: string): Promise<void> {
     const invitation = await this.findPending({ id: invitationId, tripId });
     await this.answer(invitation.id, InvitationStatus.CANCELLED);
   }
 
-  /** open invitations sent to my email, with the trip and the sender */
+  // open invitations sent to my email, with the trip and the sender
   listMine(user: AuthUser): Promise<TripInvitation[]> {
     return this.invitations.find({
       where: { email: user.email, status: InvitationStatus.PENDING },
@@ -135,7 +135,7 @@ export class InvitationsService {
     });
   }
 
-  /** joins the trip; claiming a guest reuses the guest's row so their history stays */
+  // joins the trip; claiming a guest reuses the guest's row so their history stays
   async accept(
     user: AuthUser,
     invitationId: string,
@@ -199,7 +199,7 @@ export class InvitationsService {
     return { tripId };
   }
 
-  /** says no to an invitation */
+  // says no to an invitation
   async decline(user: AuthUser, invitationId: string): Promise<void> {
     const invitation = await this.findPending({
       id: invitationId,

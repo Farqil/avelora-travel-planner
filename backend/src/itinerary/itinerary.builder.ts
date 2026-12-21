@@ -6,7 +6,7 @@ import type {
   TransportView,
 } from '../planning/planning.service';
 
-/** one line on a day of the itinerary */
+// one line on a day of the itinerary
 export interface ItineraryEntry {
   kind: 'transport' | 'check-in' | 'check-out' | 'activity';
   // the transport leg, stay or activity it comes from; edit it there
@@ -29,7 +29,7 @@ export interface ItineraryEntry {
   overlaps: boolean;
 }
 
-/** one day of the itinerary */
+// one day of the itinerary
 export interface ItineraryDay {
   // 'yyyy-mm-dd'
   date: string;
@@ -48,7 +48,7 @@ export interface ItineraryDay {
   spendingPerPerson: number;
 }
 
-/** what the itinerary is built from: the trip's dates and its plan */
+// what the itinerary is built from: the trip's dates and its plan
 export interface ItineraryInput {
   startDate: string | null;
   endDate: string | null;
@@ -60,14 +60,14 @@ export interface ItineraryInput {
 // longer trips show only the days that have something planned
 const MAX_DAYS = 120;
 
-/** "2027-01-15" + 1 -> "2027-01-16" (utc, so no time-zone shifts) */
+// "2027-01-15" + 1 -> "2027-01-16" (utc, so no time-zone shifts)
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-/** whole days from one date to another */
+// whole days from one date to another
 function daysBetween(from: string, to: string): number {
   return Math.round(
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
@@ -75,14 +75,14 @@ function daysBetween(from: string, to: string): number {
   );
 }
 
-/** sort key within a day: check-out, timed things by time, untimed things, then check-in */
+// sort key within a day: check-out, timed things by time, untimed things, then check-in
 function slot(entry: ItineraryEntry): [number, string] {
   if (entry.kind === 'check-out' && !entry.startTime) return [0, ''];
   if (entry.kind === 'check-in' && !entry.startTime) return [3, ''];
   return entry.startTime ? [1, entry.startTime] : [2, ''];
 }
 
-/** flags entries whose times overlap; no end time = a moment at its start */
+// flags entries whose times overlap; no end time = a moment at its start
 function markOverlaps(entries: ItineraryEntry[]): void {
   const timed = entries.filter((e) => e.startTime);
   for (let i = 0; i < timed.length; i++) {
@@ -102,7 +102,7 @@ function markOverlaps(entries: ItineraryEntry[]): void {
   }
 }
 
-/** builds the day-by-day itinerary from the plan (ar-27, ar-28) */
+// builds the day-by-day itinerary from the plan (ar-27, ar-28)
 export function buildItinerary(input: ItineraryInput): {
   days: ItineraryDay[];
   unscheduled: ItineraryEntry[];

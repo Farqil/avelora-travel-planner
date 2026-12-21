@@ -8,11 +8,11 @@ import { RegisterDto } from './dto/register.dto';
 
 export const REFRESH_COOKIE = 'avelora_refresh';
 
-/** reads the refresh token from its cookie */
+// reads the refresh token from its cookie
 const refreshCookie = (req: Request) =>
   (req.cookies as Record<string, string | undefined>)[REFRESH_COOKIE];
 
-/** auth endpoints: access token in the body, refresh token in an httponly cookie */
+// auth endpoints: access token in the body, refresh token in an httponly cookie
 @Public()
 @Controller('auth')
 export class AuthController {
@@ -21,7 +21,7 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
-  /** post /api/auth/register: creates an account and logs in */
+  // post /api/auth/register: creates an account and logs in
   @Post('register')
   async register(
     @Body() dto: RegisterDto,
@@ -30,7 +30,7 @@ export class AuthController {
     return this.respond(await this.authService.register(dto), res);
   }
 
-  /** post /api/auth/login */
+  // post /api/auth/login
   @Post('login')
   @HttpCode(200)
   async login(
@@ -40,7 +40,7 @@ export class AuthController {
     return this.respond(await this.authService.login(dto), res);
   }
 
-  /** post /api/auth/refresh: swaps the cookie for new tokens */
+  // post /api/auth/refresh: swaps the cookie for new tokens
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -53,7 +53,7 @@ export class AuthController {
     );
   }
 
-  /** post /api/auth/logout: revokes the refresh token and clears the cookie */
+  // post /api/auth/logout: revokes the refresh token and clears the cookie
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

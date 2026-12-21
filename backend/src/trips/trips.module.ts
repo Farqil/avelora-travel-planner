@@ -6,7 +6,7 @@ import { TripRoleGuard } from './trip-role.guard';
 import { TripsController } from './trips.controller';
 import { TripsService } from './trips.service';
 
-/** trips and memberships; other modules reuse the repositories and the role guard */
+// trips and memberships; other modules reuse the repositories and the role guard
 @Module({
   imports: [TypeOrmModule.forFeature([Trip, TripMember])],
   controllers: [TripsController],

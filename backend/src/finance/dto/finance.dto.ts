@@ -27,7 +27,7 @@ const DATE_MESSAGE = { message: 'must be a date like 2026-12-24' };
 // one amount is at most 1 billion rupiah, well inside a postgres integer
 const MAX_AMOUNT = 1_000_000_000;
 
-/** post /trips/:tripId/expenses body */
+// post /trips/:tripId/expenses body
 export class CreateExpenseDto {
   @Transform(trim)
   @IsString()
@@ -63,7 +63,7 @@ export class CreateExpenseDto {
   participantIds?: string[];
 }
 
-/** patch /trips/:tripId/expenses/:expenseId body: all optional, shares recalculated */
+// patch /trips/:tripId/expenses/:expenseId body: all optional, shares recalculated
 export class UpdateExpenseDto {
   @IsOptional()
   @Transform(trim)
@@ -102,7 +102,7 @@ export class UpdateExpenseDto {
   participantIds?: string[];
 }
 
-/** get /trips/:tripId/expenses with search, filters and pages */
+// get /trips/:tripId/expenses with search, filters and pages
 export class ListExpensesQueryDto extends PaginationQueryDto {
   // matches the title, case-insensitive
   @IsOptional()
@@ -133,7 +133,7 @@ export class ListExpensesQueryDto extends PaginationQueryDto {
   to?: string;
 }
 
-/** post /trips/:tripId/contributions body */
+// post /trips/:tripId/contributions body
 export class CreateContributionDto {
   @IsUUID()
   memberId: string;

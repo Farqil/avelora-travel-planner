@@ -18,25 +18,25 @@ import {
 import { TripMember, TripRole } from './entities/trip-member.entity';
 import { Trip, TripStatus } from './entities/trip.entity';
 
-/** a trip in a list: plus my role and the member count */
+// a trip in a list: plus my role and the member count
 export interface TripListItem extends Omit<Trip, 'members' | 'myMembership'> {
   myRole: TripRole;
   memberCount: number;
 }
 
-/** a trip on its own page: plus its members and my role */
+// a trip on its own page: plus its members and my role
 export interface TripDetail extends Trip {
   myRole: TripRole;
 }
 
-/** the return date can't be before the departure date (ar-21) */
+// the return date can't be before the departure date (ar-21)
 function assertDateOrder(start?: string | null, end?: string | null): void {
   if (start && end && end < start) {
     throw new BadRequestException(['endDate must be on or after startDate']);
   }
 }
 
-/** escapes % and _ so a search looks for them literally */
+// escapes % and _ so a search looks for them literally
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 @Injectable()
@@ -46,7 +46,7 @@ export class TripsService {
     @InjectRepository(Trip) private readonly trips: Repository<Trip>,
   ) {}
 
-  /** creates the trip and makes the creator its owner, in one transaction */
+  // creates the trip and makes the creator its owner, in one transaction
   async create(userId: string, dto: CreateTripDto): Promise<TripDetail> {
     assertDateOrder(dto.startDate, dto.endDate);
 
@@ -69,7 +69,7 @@ export class TripsService {
     return this.findOne(tripId, TripRole.OWNER);
   }
 
-  /** my trips with search, filters, sorting and pages (ar-07) */
+  // my trips with search, filters, sorting and pages (ar-07)
   async findAllForUser(
     userId: string,
     query: ListTripsQueryDto,
@@ -128,7 +128,7 @@ export class TripsService {
     return paginated(data, total, query);
   }
 
-  /** how many of my trips are in each status, in one grouped query */
+  // how many of my trips are in each status, in one grouped query
   async countByStatus(
     userId: string,
   ): Promise<Record<TripStatus, number> & { total: number }> {
@@ -148,7 +148,7 @@ export class TripsService {
     return { ...counts, total };
   }
 
-  /** one trip with its members, oldest member first (access checked by the guard) */
+  // one trip with its members, oldest member first (access checked by the guard)
   async findOne(tripId: string, myRole: TripRole): Promise<TripDetail> {
     const trip = await this.trips.findOne({
       where: { id: tripId },
@@ -159,7 +159,7 @@ export class TripsService {
     return Object.assign(trip, { myRole });
   }
 
-  /** updates a trip; dates are checked as they will be after the change */
+  // updates a trip; dates are checked as they will be after the change
   async update(
     tripId: string,
     myRole: TripRole,
@@ -175,7 +175,7 @@ export class TripsService {
     return this.findOne(tripId, myRole);
   }
 
-  /** deletes a trip with everything in it, then its files */
+  // deletes a trip with everything in it, then its files
   async remove(tripId: string): Promise<void> {
     const trip = await this.trips.findOneByOrFail({ id: tripId });
     // only expenses that have a receipt file
@@ -198,7 +198,7 @@ export class TripsService {
     ]);
   }
 
-  /** stores a new cover and deletes the old file */
+  // stores a new cover and deletes the old file
   async setCover(
     tripId: string,
     myRole: TripRole,

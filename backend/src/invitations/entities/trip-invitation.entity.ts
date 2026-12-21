@@ -10,7 +10,7 @@ import { TripMember, TripRole } from '../../trips/entities/trip-member.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 import { User } from '../../users/entities/user.entity';
 
-/** where an invitation is in its life */
+// where an invitation is in its life
 export enum InvitationStatus {
   PENDING = 'PENDING',
   ACCEPTED = 'ACCEPTED',
@@ -18,7 +18,7 @@ export enum InvitationStatus {
   CANCELLED = 'CANCELLED',
 }
 
-/** an invitation to a trip by email; may claim a guest (ar-13, ar-52) */
+// an invitation to a trip by email; may claim a guest (ar-13, ar-52)
 @Entity('trip_invitations')
 // at most one open invitation per email per trip; answered ones stay as history
 @Index(['tripId', 'email'], { unique: true, where: `"status" = 'PENDING'` })

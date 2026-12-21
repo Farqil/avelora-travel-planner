@@ -2,14 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 
-/** one plain-text email */
+// one plain-text email
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
 }
 
-/** sends email over smtp; a failed email is logged and never breaks a request */
+// sends email over smtp; a failed email is logged and never breaks a request
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -27,7 +27,7 @@ export class MailService {
       : createTransport({ jsonTransport: true });
   }
 
-  /** sends one email; true when it went out */
+  // sends one email; true when it went out
   async send(message: MailMessage): Promise<boolean> {
     try {
       await this.transporter.sendMail({ from: this.from, ...message });
@@ -49,7 +49,7 @@ const idr = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 });
 
-/** rupiah for emails and messages: 1500000 -> "Rp 1.500.000" */
+// rupiah for emails and messages: 1500000 -> "Rp 1.500.000"
 export function rupiah(amount: number): string {
   return idr.format(amount);
 }

@@ -16,7 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshToken } from './entities/refresh-token.entity';
 
-/** what a successful register, login or refresh gives back */
+// what a successful register, login or refresh gives back
 export interface AuthResult {
   user: User;
   accessToken: string;
@@ -28,7 +28,7 @@ export interface AuthResult {
 const BCRYPT_ROUNDS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** sha-256 of a refresh token: only the hash is stored, so a db leak leaks no tokens */
+// sha-256 of a refresh token: only the hash is stored, so a db leak leaks no tokens
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -43,7 +43,7 @@ export class AuthService {
     private readonly refreshTokens: Repository<RefreshToken>,
   ) {}
 
-  /** creates an account with a bcrypt-hashed password, then logs in */
+  // creates an account with a bcrypt-hashed password, then logs in
   async register(dto: RegisterDto): Promise<AuthResult> {
     if (await this.usersService.findByEmail(dto.email)) {
       throw new ConflictException('Email is already registered');
@@ -65,7 +65,7 @@ export class AuthService {
     }
   }
 
-  /** checks email and password; the same message for both so emails can't be probed */
+  // checks email and password; the same message for both so emails can't be probed
   async login(dto: LoginDto): Promise<AuthResult> {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
     const valid =
@@ -76,7 +76,7 @@ export class AuthService {
     return this.issueTokens(await this.usersService.findById(user.id));
   }
 
-  /** swaps a refresh token for new tokens once; reuse logs the user out everywhere */
+  // swaps a refresh token for new tokens once; reuse logs the user out everywhere
   async refresh(rawToken: string | undefined): Promise<AuthResult> {
     if (!rawToken) throw new UnauthorizedException('Missing refresh token');
 
@@ -100,7 +100,7 @@ export class AuthService {
     return this.issueTokens(await this.usersService.findById(stored.userId));
   }
 
-  /** revokes the refresh token; logging out twice is fine */
+  // revokes the refresh token; logging out twice is fine
   async logout(rawToken: string | undefined): Promise<void> {
     if (!rawToken) return;
     await this.refreshTokens.update(

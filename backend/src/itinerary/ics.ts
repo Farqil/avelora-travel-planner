@@ -2,7 +2,7 @@ import { addDays, ItineraryDay } from './itinerary.builder';
 
 // .ics writer (rfc 5545) for the itinerary export, with floating local times
 
-/** a stay as the calendar needs it */
+// a stay as the calendar needs it
 export interface CalendarStay {
   id: string;
   name: string;
@@ -22,7 +22,7 @@ const MODE_LABEL: Record<string, string> = {
   OTHER: 'Transport',
 };
 
-/** escapes text values: backslash, semicolon, comma and new lines */
+// escapes text values: backslash, semicolon, comma and new lines
 export function escapeText(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
@@ -31,7 +31,7 @@ export function escapeText(text: string): string {
     .replace(/\r?\n/g, '\\n');
 }
 
-/** folds a line at 75 bytes without splitting a character */
+// folds a line at 75 bytes without splitting a character
 export function foldLine(line: string): string {
   const parts: string[] = [];
   let current = '';
@@ -56,7 +56,7 @@ export function foldLine(line: string): string {
 const compactDate = (date: string) => date.replace(/-/g, '');
 const compactTime = (time: string) => `${time.replace(':', '')}00`;
 
-/** wraps lines in one vevent, skipping the nulls */
+// wraps lines in one vevent, skipping the nulls
 function event(lines: (string | null)[]): string[] {
   return [
     'BEGIN:VEVENT',
@@ -65,7 +65,7 @@ function event(lines: (string | null)[]): string[] {
   ];
 }
 
-/** the whole .ics file for a trip */
+// the whole .ics file for a trip
 export function buildCalendar(
   trip: { title: string },
   days: ItineraryDay[],

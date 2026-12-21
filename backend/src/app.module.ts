@@ -14,7 +14,7 @@ import { PlanningModule } from './planning/planning.module';
 import { TripsModule } from './trips/trips.module';
 import { UsersModule } from './users/users.module';
 
-/** root module: config, database and every feature module */
+// root module: config, database and every feature module
 @Module({
   imports: [
     // jest sets NODE_ENV=test, so tests read .env.test and use their own database

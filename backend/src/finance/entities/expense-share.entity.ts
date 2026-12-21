@@ -8,7 +8,7 @@ import {
 import { TripMember } from '../../trips/entities/trip-member.entity';
 import { Expense } from './expense.entity';
 
-/** one person's part of an expense (ar-39) */
+// one person's part of an expense (ar-39)
 @Entity('expense_shares')
 // one share per person per expense
 @Index(['expenseId', 'memberId'], { unique: true })

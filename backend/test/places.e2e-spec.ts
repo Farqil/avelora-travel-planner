@@ -10,7 +10,7 @@ import {
   TestUser,
 } from './helpers';
 
-/** city and country search for origin, destination and accommodation fields (ar-20). */
+// city and country search for origin, destination and accommodation fields (ar-20).
 describe('Places search (e2e)', () => {
   let app: NestExpressApplication;
   let dataSource: DataSource;

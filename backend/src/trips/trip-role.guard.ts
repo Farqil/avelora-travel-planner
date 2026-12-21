@@ -16,11 +16,11 @@ import { ROLE_RANK, TripMember, TripRole } from './entities/trip-member.entity';
 
 export const MIN_TRIP_ROLE_KEY = 'minTripRole';
 
-/** the lowest role a route needs, e.g. @MinTripRole(TripRole.EDITOR) */
+// the lowest role a route needs, e.g. @MinTripRole(TripRole.EDITOR)
 export const MinTripRole = (role: TripRole) =>
   SetMetadata(MIN_TRIP_ROLE_KEY, role);
 
-/** per-trip access: unknown trip -> 404, not a member or role too low -> 403 */
+// per-trip access: unknown trip -> 404, not a member or role too low -> 403
 @Injectable()
 export class TripRoleGuard implements CanActivate {
   constructor(

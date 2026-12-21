@@ -1,6 +1,6 @@
 import { QueryFailedError } from 'typeorm';
 
-/** true for a postgres unique-constraint error (code 23505), e.g. two inserts racing */
+// true for a postgres unique-constraint error (code 23505), e.g. two inserts racing
 export function isUniqueViolation(error: unknown): boolean {
   return (
     error instanceof QueryFailedError &&
@@ -8,7 +8,7 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-/** drops undefined fields, so a patch only changes what was sent */
+// drops undefined fields, so a patch only changes what was sent
 export function definedOnly<T extends object>(dto: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(dto).filter(([, value]) => value !== undefined),

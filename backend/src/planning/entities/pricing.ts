@@ -1,4 +1,4 @@
-/** how a planned price is shared between travellers */
+// how a planned price is shared between travellers
 export enum Pricing {
   // each traveller pays this, e.g. a ticket or a meal
   PER_PERSON = 'PER_PERSON',

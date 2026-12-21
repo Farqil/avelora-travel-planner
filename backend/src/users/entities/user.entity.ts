@@ -7,7 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-/** a registered account */
+// a registered account
 @Entity('users')
 export class User {
   // random uuid: the user id, separate from the email (ar-04)

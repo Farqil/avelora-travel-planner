@@ -19,7 +19,7 @@ export const SPENDING_CATEGORIES = [
 ] as const;
 export type SpendingCategory = (typeof SPENDING_CATEGORIES)[number];
 
-/** a planned meal, activity, souvenir or other cost; with a day it is on the itinerary */
+// a planned meal, activity, souvenir or other cost; with a day it is on the itinerary
 @Entity('spending_plans')
 export class SpendingPlan {
   @PrimaryGeneratedColumn('uuid')

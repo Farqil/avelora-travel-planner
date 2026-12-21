@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { MailService } from './mail.service';
 
-/** global: any module can inject MailService without importing this module */
+// global: any module can inject MailService without importing this module
 @Global()
 @Module({
   providers: [MailService],

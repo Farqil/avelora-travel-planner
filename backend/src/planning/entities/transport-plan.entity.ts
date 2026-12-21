@@ -10,7 +10,7 @@ import { Trip } from '../../trips/entities/trip.entity';
 import { PriceSource } from './price-source';
 import { Pricing } from './pricing';
 
-/** how a leg is travelled */
+// how a leg is travelled
 export enum TransportMode {
   PLANE = 'PLANE',
   TRAIN = 'TRAIN',
@@ -21,7 +21,7 @@ export enum TransportMode {
   OTHER = 'OTHER',
 }
 
-/** one leg of the journey (ar-22, ar-23): plane there, ferry over, plane back */
+// one leg of the journey (ar-22, ar-23): plane there, ferry over, plane back
 @Entity('transport_plans')
 export class TransportPlan extends PriceSource {
   @PrimaryGeneratedColumn('uuid')

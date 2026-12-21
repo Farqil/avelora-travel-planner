@@ -8,12 +8,12 @@ import {
 
 // money rules: owners and editors act for anyone, viewers only for themselves
 
-/** true for owners and editors: they may record money for other members */
+// true for owners and editors: they may record money for other members
 export function canActForOthers(me: TripMember): boolean {
   return ROLE_RANK[me.role] >= ROLE_RANK[TripRole.EDITOR];
 }
 
-/** viewers may only change what they recorded themselves */
+// viewers may only change what they recorded themselves
 export function assertCanManage(
   me: TripMember,
   record: { createdById: string },
@@ -25,7 +25,7 @@ export function assertCanManage(
   }
 }
 
-/** every id must be a member of this trip, so money can't land on another trip's people */
+// every id must be a member of this trip, so money can't land on another trip's people
 export async function assertMembersOfTrip(
   members: Repository<TripMember>,
   tripId: string,

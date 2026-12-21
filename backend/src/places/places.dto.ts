@@ -9,7 +9,7 @@ import {
   Min,
 } from 'class-validator';
 
-/** get /places?q=mataram&limit=8&countries=true */
+// get /places?q=mataram&limit=8&countries=true
 export class SearchPlacesDto {
   // a city, optionally narrowed after a comma: "Kuta, Lombok"
   @Transform(({ value }: { value: unknown }) =>

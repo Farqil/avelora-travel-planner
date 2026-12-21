@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** shared http setup: used by main.ts and the e2e tests, so tests match production */
+// shared http setup: used by main.ts and the e2e tests, so tests match production
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get(ConfigService);
 

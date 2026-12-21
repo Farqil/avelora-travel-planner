@@ -10,7 +10,7 @@ import { ExpensesService } from './expenses.service';
 import { FinanceController } from './finance.controller';
 import { FinanceService } from './finance.service';
 
-/** expenses, contributions and the money summary; planning gives the budget */
+// expenses, contributions and the money summary; planning gives the budget
 @Module({
   imports: [
     TypeOrmModule.forFeature([Expense, ExpenseShare, Contribution]),

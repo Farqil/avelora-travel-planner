@@ -29,7 +29,7 @@ describe('Collaboration: invitations, guests and roles (e2e)', () => {
 
   const api = () => request(app.getHttpServer());
 
-  /** post /trips/:tripid/invitations as `by`, without checking the status. */
+  // post /trips/:tripid/invitations as `by`, without checking the status.
   function invite(by: TestUser, body: Record<string, unknown>) {
     return api()
       .post(`/api/trips/${tripId}/invitations`)
@@ -58,7 +58,7 @@ describe('Collaboration: invitations, guests and roles (e2e)', () => {
     return res.body.members as Member[];
   }
 
-  /** brings a user in the real way (invite + accept) and returns their member id */
+  // brings a user in the real way (invite + accept) and returns their member id
   async function join(
     user: TestUser,
     role: 'EDITOR' | 'VIEWER',
