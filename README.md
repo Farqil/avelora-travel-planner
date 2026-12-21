@@ -37,6 +37,7 @@
   <ol>
     <li><a href="#about-the-project">About The Project</a></li>
     <li><a href="#features">Features</a></li>
+    <li><a href="#user-stories">User Stories</a></li>
     <li><a href="#built-with">Built With</a></li>
     <li><a href="#project-structure">Project Structure</a></li>
     <li><a href="#getting-started">Getting Started</a></li>
@@ -57,9 +58,10 @@ Avelora keeps the whole trip in one shared workspace: destination and dates, a d
 transport and accommodation options, and the money.
 
 Money is where Avelora differs from a plain expense splitter. First the group plans the trip: every
-transport leg (flight, train, ferry, rental car…), every place to stay, and what they expect to spend on
-food, activities, souvenirs and more. Transport and accommodation are the fixed cost; the rest is
-spending. Then Avelora keeps three ideas apart:
+transport leg (flight, train, ferry, rental car, one way or round trip), every place to stay, and how
+much each person sets aside for food, activities, souvenirs and the rest. Transport and accommodation
+are the fixed cost; the rest is the spendable budget. The itinerary is the schedule: activities can
+carry a price, which is tracked against what was set aside. Then Avelora keeps three ideas apart:
 
 | Concept | Meaning |
 |---|---|
@@ -89,13 +91,64 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 | 🛡️ | Per-trip roles: Owner / Editor / Viewer enforced by a guard (403) | ✅ Done |
 | 🤝 | Invite by email, guest participants, change roles, remove members or leave | ✅ Done |
 | 🔗 | A guest who signs up later takes over their guest spot, with no duplicate member | ✅ Done |
-| 🗓️ | Day-by-day itinerary: flights and check-ins from the plan, activities with time, place and cost, clash warnings, print/PDF and calendar (.ics) export | ✅ Done |
-| 🧭 | Travel plan: transport legs, accommodations, and food/activity/souvenir plans, with price source labels ready for provider APIs | ✅ Done |
+| 🗓️ | Day-by-day itinerary: flights (and the way back of a round trip) and hotel check-in/out times from the plan, activities with time, place and an optional price, clash warnings, print/PDF and calendar (.ics) export | ✅ Done |
+| 🧭 | Travel plan: transport legs (one way or round trip), accommodations (rooms, people per room, check-in/out times), budget allocation per category, price source labels ready for provider APIs | ✅ Done |
+| ✏️ | View by default, edit with a pencil: owners and editors switch a card or the itinerary into edit mode, which ends on "Done" or a click outside | ✅ Done |
 | 🌍 | City search for origin, destination and accommodation: about 135,000 cities of the world with their province and country | ✅ Done |
 | 💰 | Budget per person (at least the planned cost), contributions, personal and shared expenses with receipts | ✅ Done |
 | 🧮 | Per-person summary (flexible budget left, cost, paid, balance) and settle-up transfers | ✅ Done |
 | ✉️ | Email notifications: invitation sent, invitation accepted, role changed | ✅ Done |
 | ✉️ | Email to each participant of a new shared expense, with their share | ✅ Done |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## User Stories
+
+Each story lists what the user can do and which core requirement it covers.
+
+1. **As a traveller, I want to create an account and log in securely** (Authentication)
+   - Register with name, email and a strong password; the password is stored as a bcrypt hash
+   - Log in to get a short-lived JWT access token; a rotating refresh token in an httpOnly cookie keeps the session
+   - Edit my profile (name, phone, home city) and upload a profile photo; my name updates in every trip
+
+2. **As a traveller, I want to create and manage my trips** (CRUD, File Upload)
+   - Create a trip with a title, origin and destination picked from a world city search, dates and a status
+   - Edit or delete a trip, and upload a cover photo (JPG, PNG or WEBP up to 5 MB)
+   - See every trip I belong to on the home page and in My Trips
+
+3. **As a traveller, I want to find a trip quickly** (Search & Filtering)
+   - Search by title, destination or origin
+   - Filter by status and start date range, sort by newest, start date or title
+   - Browse the results page by page; filters stay in the URL
+
+4. **As a trip owner, I want to plan the trip together with my friends** (Authorization, Email)
+   - Invite people by email as Editor or Viewer; they get an email and accept from their Invitations page
+   - See a counter on the Invitations menu when an invitation is waiting
+   - Add friends without an account as guests; when they sign up later they take over their guest spot
+   - Change roles and remove members; Viewers can read but not change the plan (403)
+
+5. **As a trip planner, I want to plan transport, accommodation and the budget per person** (CRUD, business logic)
+   - Add transport legs, one way or round trip, priced per person or for the group
+   - Add accommodation with nights, rooms, people per room and check-in/out times; the total is split per person
+   - Set aside a budget per person for food, activities, souvenirs and other spending
+   - Set one budget per person; the API refuses a budget below the planned cost
+
+6. **As a traveller, I want a day-by-day itinerary** (CRUD, export)
+   - See every day of the trip with flights, the way back, hotel check-in/out and activities in time order
+   - Add activities with a time, place, description and an optional price that is tracked against the budget allocation
+   - Change hotel check-in/out times right in the itinerary; clashing times are flagged
+   - Print the itinerary or save it as PDF, and add it to my calendar (.ics)
+
+7. **As a traveller, I want to record what we actually spend** (CRUD, File Upload, Search & Filtering, Email)
+   - Record personal or shared expenses; shared costs are split equally between the people chosen
+   - Attach a receipt photo or PDF to an expense
+   - Search and filter expenses by title, category, type and person, page by page
+   - Everyone in a shared expense gets an email with their share
+
+8. **As a traveller, I want to know who owes whom** (business logic)
+   - See each person's spending against the budget left to spend, what they paid and their balance
+   - Record contributions, the money each person put in
+   - Get the fewest transfers needed to settle up
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -233,9 +286,10 @@ All endpoints are under `/api` and need `Authorization: Bearer <access token>` u
 | `POST` | `/trips/:tripId/plan/stays` | Add an accommodation: check-in, check-out, rooms, price per room per night (Owner, Editor) |
 | `PATCH` | `/trips/:tripId/plan/stays/:id` | Change an accommodation (Owner, Editor) |
 | `DELETE` | `/trips/:tripId/plan/stays/:id` | Remove an accommodation (Owner, Editor) |
-| `POST` | `/trips/:tripId/plan/spending` | Plan food, an activity, souvenirs or other spending, priced `PER_PERSON` or `PER_GROUP`; with a day, start and end time and place it is on the itinerary (Owner, Editor) |
-| `PATCH` | `/trips/:tripId/plan/spending/:id` | Change a spending plan (Owner, Editor) |
-| `DELETE` | `/trips/:tripId/plan/spending/:id` | Remove a spending plan (Owner, Editor) |
+| `PUT` | `/trips/:tripId/plan/allocations` | Set the budget per person for food, activities, souvenirs and other spending (Owner, Editor) |
+| `POST` | `/trips/:tripId/plan/spending` | Add an itinerary activity: day, start and end time, place, optional price `PER_PERSON` or `PER_GROUP` (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/plan/spending/:id` | Change an activity (Owner, Editor) |
+| `DELETE` | `/trips/:tripId/plan/spending/:id` | Remove an activity (Owner, Editor) |
 | `PATCH` | `/trips/:tripId/budget` | Set the budget per person; refused (`400`) below the planned cost per person (Owner, Editor) |
 | `GET` | `/trips/:tripId/itinerary` | Day-by-day schedule: transport, check-in/out, activities, where you sleep, clash flags, spending per day |
 | `GET` | `/trips/:tripId/itinerary/calendar` | The itinerary as an `.ics` calendar file |
@@ -283,7 +337,8 @@ erDiagram
     trip_members |o--o{ trip_invitations : "claimed by"
     trips ||--o{ transport_plans : "travels by"
     trips ||--o{ stay_plans : "stays at"
-    trips ||--o{ spending_plans : "plans to spend on"
+    trips ||--o{ spending_plans : "schedules"
+    trips ||--o{ budget_allocations : "sets aside"
     trips ||--o{ expenses : "has"
     trip_members ||--o{ expenses : "paid"
     expenses ||--|{ expense_shares : "split into"
@@ -343,6 +398,9 @@ erDiagram
         string destination
         date departureDate
         string departureTime
+        boolean roundTrip
+        date returnDate
+        string returnTime
         string operator
         int price
         enum pricing "PER_PERSON PER_GROUP"
@@ -359,7 +417,10 @@ erDiagram
         string location
         date checkIn
         date checkOut
+        string checkInTime
+        string checkOutTime
         int rooms
+        int peoplePerRoom
         int pricePerNight
         enum priceLabel "OWN_QUOTE INDICATIVE SAMPLE REALTIME"
         string provider
@@ -378,6 +439,12 @@ erDiagram
         string place
         int price
         enum pricing "PER_PERSON PER_GROUP"
+    }
+    budget_allocations {
+        uuid id PK
+        uuid tripId FK
+        enum category "FOOD ACTIVITY SOUVENIR OTHER"
+        int amountPerPerson
     }
     expenses {
         uuid id PK
@@ -417,22 +484,24 @@ A partial unique index allows only one open invitation per email per trip, and
 **How the budget is set.** Transport and accommodation are the *fixed cost*. A transport leg is priced
 per person (a ticket) or for the group (a rental car, divided by the number of travellers). An
 accommodation costs price per room per night × nights × rooms, divided by the number of travellers.
-Spending plans (food, activities, souvenirs, other) are priced per person or for the group the same way.
-Divisions round up. The *planned cost per person* is the fixed cost plus the planned spending. The owner
-or an editor sets one budget per person for everyone; the API refuses a budget below the planned cost.
-Budget minus fixed cost is the *spendable budget*: transport and accommodation are paid once and fixed,
-so only food, activities, souvenirs and the rest come out of it, both in the plan and in real expenses.
+A round trip has one price for both ways. On top of the fixed cost, the group sets aside a *budget
+allocation* per person for food, activities, souvenirs and other spending. Divisions round up. The
+*planned cost per person* is the fixed cost plus the allocation. The owner or an editor sets one budget
+per person for everyone; the API refuses a budget below the planned cost. Budget minus fixed cost is the
+*spendable budget*: transport and accommodation are paid once and fixed, so only food, activities,
+souvenirs and the rest come out of it. Prices on itinerary activities are not added to the plan; they
+are tracked against the allocation of their category.
 If the plan grows later, the plan is saved and flagged so the budget can be raised. The calculation is
 in `backend/src/planning/planning.math.ts`.
 
 **How the itinerary is built.** The itinerary is not a second copy of the plan: it is read from it.
-Each transport leg sits on its departure day at its departure time, each stay adds a check-in and a
-check-out line and a "tonight" note for every night, and each planned activity with a day sits on that
-day. Every day between the trip's start and end dates is listed, even empty ones; anything planned
+Each transport leg sits on its departure day at its departure time (a round trip also adds the way back
+on its return day), each stay adds a check-in and a check-out line at its check-in/out times and a
+"tonight" note for every night, and each activity with a day sits on that day. Every day between the trip's start and end dates is listed, even empty ones; anything planned
 outside those dates gets its own day, marked as outside the trip. Within a day, check-out comes first,
 then everything with a time in time order, then untimed activities, then check-in. Two entries whose
-times overlap are both flagged. Because activities are planned spending, their cost per person is the
-same number on the itinerary, the plan and the budget. The logic is a pure function in
+times overlap are both flagged. An activity's price per person is summed per category and shown next
+to the budget allocation, so the group sees how much of each allocation the schedule already uses. The logic is a pure function in
 `backend/src/itinerary/itinerary.builder.ts`.
 
 **Itinerary export.** *Print / Save as PDF* opens a plain document view of the itinerary for the
