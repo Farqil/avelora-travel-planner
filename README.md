@@ -56,17 +56,20 @@ Planning a group trip usually means one chat thread, three spreadsheets and nobo
 Avelora keeps the whole trip in one shared workspace: destination and dates, a day-by-day itinerary,
 transport and accommodation options, and the money.
 
-Money is where Avelora differs from a plain expense splitter. It keeps three ideas apart:
+Money is where Avelora differs from a plain expense splitter. First the group plans the trip: every
+transport leg (flight, train, ferry, rental car…), every place to stay, and what they expect to spend on
+food, activities, souvenirs and more. Transport and accommodation are the fixed cost; the rest is
+spending. Then Avelora keeps three ideas apart:
 
 | Concept | Meaning |
 |---|---|
-| **Personal budget** | The target each traveller sets for themselves. The group total is the sum of these, not one shared number. |
+| **Personal budget** | One budget per person, the same for every traveller. The owner or an editor sets it, and it can't be lower than the planned cost per person. Only what is left after transport and accommodation is spendable, on food, activities, souvenirs and the rest. |
 | **Contribution** | Money a traveller has prepared or deposited for the trip. |
 | **Expense** | Money actually spent, either personal or shared between chosen travellers. |
 
 Shared costs are split only between the people who took part, and personal costs stay personal, so
-two travellers on the same trip can have very different totals. At the end, Avelora works out the
-fewest transfers needed to settle up.
+two travellers on the same trip can have very different totals. At the end, Avelora works out who
+pays whom to settle up, in at most one transfer fewer than there are travellers.
 
 Friends without an account can join as **guest participants**. When they sign up later, their history
 and balances move to the new account without creating a duplicate.
@@ -87,9 +90,12 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 | 🤝 | Invite by email, guest participants, change roles, remove members or leave | ✅ Done |
 | 🔗 | A guest who signs up later takes over their guest spot, with no duplicate member | ✅ Done |
 | 🗓️ | Day-by-day itinerary with estimated costs | ⏳ Planned |
-| 💰 | Personal budgets, contributions, shared expenses with receipts, settlement | ⏳ Planned |
+| 🧭 | Travel plan: transport legs, accommodations, and food/activity/souvenir plans, with price source labels ready for provider APIs | ✅ Done |
+| 🌍 | City search for origin, destination and accommodation: about 135,000 cities of the world with their province and country | ✅ Done |
+| 💰 | Budget per person (at least the planned cost), contributions, personal and shared expenses with receipts | ✅ Done |
+| 🧮 | Per-person summary (flexible budget left, cost, paid, balance) and settle-up transfers | ✅ Done |
 | ✉️ | Email notifications: invitation sent, invitation accepted, role changed | ✅ Done |
-| ✉️ | Email notifications for shared expenses | ⏳ Planned |
+| ✉️ | Email to each participant of a new shared expense, with their share | ✅ Done |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -118,6 +124,9 @@ avelora-mvp/
 │   │   ├── trips/           trips, trip role guard
 │   │   ├── members/         guests, roles, removing members
 │   │   ├── invitations/     invite by email, accept, decline
+│   │   ├── planning/        transport, accommodation, spending plans, budget per person
+│   │   ├── places/          city and country search (GeoNames data, in memory)
+│   │   ├── finance/         expenses, shares, contributions, summary, settlement
 │   │   ├── mail/            email sending
 │   │   └── common/          guards, decorators, pagination, upload rules
 │   └── test/                end-to-end tests (Jest + Supertest)
@@ -206,6 +215,28 @@ All endpoints are under `/api` and need `Authorization: Bearer <access token>` u
 | `GET` | `/invitations` | Open invitations sent to my email |
 | `POST` | `/invitations/:invitationId/accept` | Join the trip; emails the inviter |
 | `POST` | `/invitations/:invitationId/decline` | Decline the invitation |
+| `GET` | `/trips/:tripId/expenses` | Expenses. Query: `search`, `category`, `type`, `memberId`, `from`, `to`, `page`, `limit` |
+| `POST` | `/trips/:tripId/expenses` | Record a `PERSONAL` or `SHARED` expense; shared ones are split equally and emailed to participants |
+| `GET` | `/trips/:tripId/expenses/:expenseId` | One expense with its shares |
+| `PATCH` | `/trips/:tripId/expenses/:expenseId` | Change an expense; shares are recalculated (Owner, Editor, or who recorded it) |
+| `DELETE` | `/trips/:tripId/expenses/:expenseId` | Delete an expense (Owner, Editor, or who recorded it) |
+| `POST` | `/trips/:tripId/expenses/:expenseId/receipt` | Upload a receipt (JPG/PNG/WEBP/PDF, max 5 MB) |
+| `GET` | `/trips/:tripId/contributions` | Money each traveller prepared or deposited |
+| `POST` | `/trips/:tripId/contributions` | Record a contribution (Viewers: only their own) |
+| `DELETE` | `/trips/:tripId/contributions/:contributionId` | Delete a contribution (Owner, Editor, or who recorded it) |
+| `GET` | `/places?q=mataram` | Search cities of the world (and countries with `countries=true`); add a region or country after a comma: `Kuta, Lombok` |
+| `GET` | `/trips/:tripId/plan` | Transport legs, accommodations, spending plans, cost per person by category, budget and spendable budget per person |
+| `POST` | `/trips/:tripId/plan/transports` | Add a transport leg, priced `PER_PERSON` or `PER_GROUP` (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/plan/transports/:id` | Change a transport leg (Owner, Editor) |
+| `DELETE` | `/trips/:tripId/plan/transports/:id` | Remove a transport leg (Owner, Editor) |
+| `POST` | `/trips/:tripId/plan/stays` | Add an accommodation: check-in, check-out, rooms, price per room per night (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/plan/stays/:id` | Change an accommodation (Owner, Editor) |
+| `DELETE` | `/trips/:tripId/plan/stays/:id` | Remove an accommodation (Owner, Editor) |
+| `POST` | `/trips/:tripId/plan/spending` | Plan food, an activity, souvenirs or other spending, priced `PER_PERSON` or `PER_GROUP` (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/plan/spending/:id` | Change a spending plan (Owner, Editor) |
+| `DELETE` | `/trips/:tripId/plan/spending/:id` | Remove a spending plan (Owner, Editor) |
+| `PATCH` | `/trips/:tripId/budget` | Set the budget per person; refused (`400`) below the planned cost per person (Owner, Editor) |
+| `GET` | `/trips/:tripId/finance` | Totals, per-person flexible budget left, cost, paid, balance, and settle-up transfers |
 
 More endpoints are added with each phase of the [roadmap](#roadmap).
 
@@ -237,7 +268,7 @@ pnpm test:cov    # with a coverage report in backend/coverage
 
 ## Database Schema
 
-Current tables. The schema grows with each phase.
+Current tables.
 
 ```mermaid
 erDiagram
@@ -247,6 +278,15 @@ erDiagram
     trips ||--o{ trip_invitations : "has"
     users ||--o{ trip_invitations : "sends"
     trip_members |o--o{ trip_invitations : "claimed by"
+    trips ||--o{ transport_plans : "travels by"
+    trips ||--o{ stay_plans : "stays at"
+    trips ||--o{ spending_plans : "plans to spend on"
+    trips ||--o{ expenses : "has"
+    trip_members ||--o{ expenses : "paid"
+    expenses ||--|{ expense_shares : "split into"
+    trip_members ||--o{ expense_shares : "carries"
+    trips ||--o{ contributions : "has"
+    trip_members ||--o{ contributions : "prepared"
 
     users {
         uuid id PK
@@ -273,6 +313,7 @@ erDiagram
         date endDate
         enum status "DRAFT PLANNING UPCOMING ONGOING COMPLETED"
         string coverUrl
+        int budgetPerPerson "same for every traveller"
     }
     trip_members {
         uuid id PK
@@ -280,7 +321,6 @@ erDiagram
         uuid userId FK "null for guests"
         string displayName
         enum role "OWNER EDITOR VIEWER"
-        int budgetTarget
     }
     trip_invitations {
         uuid id PK
@@ -292,13 +332,112 @@ erDiagram
         enum status "PENDING ACCEPTED DECLINED CANCELLED"
         timestamptz respondedAt
     }
+    transport_plans {
+        uuid id PK
+        uuid tripId FK
+        enum mode "PLANE TRAIN BUS FERRY CAR MOTORBIKE OTHER"
+        string origin
+        string destination
+        date departureDate
+        string departureTime
+        string operator
+        int price
+        enum pricing "PER_PERSON PER_GROUP"
+        enum priceLabel "OWN_QUOTE INDICATIVE SAMPLE REALTIME"
+        string provider
+        string externalRef
+        timestamptz priceFetchedAt
+        string bookingUrl
+    }
+    stay_plans {
+        uuid id PK
+        uuid tripId FK
+        string name
+        string location
+        date checkIn
+        date checkOut
+        int rooms
+        int pricePerNight
+        enum priceLabel "OWN_QUOTE INDICATIVE SAMPLE REALTIME"
+        string provider
+        string externalRef
+        timestamptz priceFetchedAt
+        string bookingUrl
+    }
+    spending_plans {
+        uuid id PK
+        uuid tripId FK
+        enum category "FOOD ACTIVITY SOUVENIR OTHER"
+        string title
+        date date
+        int price
+        enum pricing "PER_PERSON PER_GROUP"
+    }
+    expenses {
+        uuid id PK
+        uuid tripId FK
+        string title
+        enum category "TRANSPORT ACCOMMODATION FOOD ACTIVITY SOUVENIR OTHER"
+        enum type "PERSONAL SHARED"
+        int amount "whole rupiah"
+        date spentOn
+        uuid paidById FK
+        string receiptUrl
+        uuid createdById
+    }
+    expense_shares {
+        uuid id PK
+        uuid expenseId FK
+        uuid memberId FK
+        int amount
+    }
+    contributions {
+        uuid id PK
+        uuid tripId FK
+        uuid memberId FK
+        int amount
+        date paidOn
+        string note
+    }
 ```
 
 **How guests become users.** Every trip participant is a `trip_members` row; a guest is a row with
 `userId = null`. An invitation can name that guest in `guestMemberId`. When the invitee accepts, the
 same row gets their `userId`, so anything recorded for the guest stays attached and no second member
-is created. A partial unique index allows only one open invitation per email per trip, and
+is created. Expenses, shares and contributions point at the member row, so they move along too.
+A partial unique index allows only one open invitation per email per trip, and
 `(tripId, userId)` is unique, so nobody can join a trip twice.
+
+**How the budget is set.** Transport and accommodation are the *fixed cost*. A transport leg is priced
+per person (a ticket) or for the group (a rental car, divided by the number of travellers). An
+accommodation costs price per room per night × nights × rooms, divided by the number of travellers.
+Spending plans (food, activities, souvenirs, other) are priced per person or for the group the same way.
+Divisions round up. The *planned cost per person* is the fixed cost plus the planned spending. The owner
+or an editor sets one budget per person for everyone; the API refuses a budget below the planned cost.
+Budget minus fixed cost is the *spendable budget*: transport and accommodation are paid once and fixed,
+so only food, activities, souvenirs and the rest come out of it, both in the plan and in real expenses.
+If the plan grows later, the plan is saved and flagged so the budget can be raised. The calculation is
+in `backend/src/planning/planning.math.ts`.
+
+**City search.** Origin, destination and accommodation fields suggest places as you type: about 135,000
+cities and towns of the world with a population of 1,000 or more, with their province and country,
+plus every country for a trip's destination. The data ships with the API (the `all-the-cities` package
+and GeoNames province names in `backend/data/admin1.json`), so search works offline with no API key.
+It is loaded into memory on the first search. Typing a place that is not in the list is still allowed.
+
+**Ready for provider APIs.** Transport legs and accommodations carry where their price came from:
+`priceLabel`, `provider`, `externalRef`, `priceFetchedAt` and `bookingUrl`. Anything a traveller types
+in is `OWN_QUOTE`; the API does not let a client set the label, so only a future integration with a
+transport or hotel provider can mark a price as `INDICATIVE` or `REALTIME`.
+
+**How the money adds up.** Amounts are whole rupiah stored as integers. A `PERSONAL` expense has one
+share, for the payer. A `SHARED` expense is split equally between the chosen participants; leftover
+rupiah go one each to the first participants, so the shares always add up to the amount. For each
+traveller, *trip cost* is the sum of their shares; only shares outside transport and accommodation count
+against the spendable budget, because the fixed part already covers those. *Balance* is what they paid minus their trip cost,
+and settling up matches the biggest debtor with the biggest creditor until everyone is at zero.
+Contributions are tracked separately and don't change balances. The calculations live in
+`backend/src/finance/finance.math.ts`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -308,8 +447,9 @@ is created. A partial unique index allows only one open invitation per email per
 - [x] **Phase 1 · Auth & profile**: JWT + refresh tokens, profile, avatar upload, web foundation
 - [x] **Phase 2 · Trips**: CRUD, status, search, filter, pagination, cover upload, role guard, trip workspace UI
 - [x] **Phase 3 · Collaboration**: members, guests, email invitations, roles, guest-to-account linking
-- [ ] **Phase 4 · Itinerary**: daily schedule with estimated costs
-- [ ] **Phase 5 · Finance**: budgets, contributions, shared expenses, receipts, settlement
+- [x] **Phase 4a · Travel planning**: transport legs, accommodations, spending plans, city search, budget per person
+- [ ] **Phase 4b · Itinerary**: daily schedule
+- [x] **Phase 5 · Finance**: budgets, contributions, shared expenses, receipts, settlement
 - [ ] **Phase 6 · Testing**: end-to-end coverage of every module
 - [ ] **Later**: checklist and notes, PDF export, voting, AI recommendations, multiple currencies
 
