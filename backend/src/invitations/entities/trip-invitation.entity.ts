@@ -10,6 +10,7 @@ import { TripMember, TripRole } from '../../trips/entities/trip-member.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 import { User } from '../../users/entities/user.entity';
 
+/** where an invitation is in its life */
 export enum InvitationStatus {
   PENDING = 'PENDING',
   ACCEPTED = 'ACCEPTED',
@@ -17,16 +18,12 @@ export enum InvitationStatus {
   CANCELLED = 'CANCELLED',
 }
 
-/**
- * An invitation to join a trip (AR-13), addressed to an email address.
- * The invitee sees it after logging in (or signing up) with that email, so no secret link is needed.
- *
- * If guestMemberId is set, accepting links that existing guest participant to the invitee's account
- * instead of adding a new member, so the guest's history stays attached (AR-52, AR-53).
- */
+/** an invitation to a trip by email; may claim a guest (ar-13, ar-52) */
 @Entity('trip_invitations')
-// At most one open invitation per email per trip. Answered invitations stay as history.
+// at most one open invitation per email per trip; answered ones stay as history
 @Index(['tripId', 'email'], { unique: true, where: `"status" = 'PENDING'` })
+// "my invitations" looks them up by email and status
+@Index(['email', 'status'])
 export class TripInvitation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -37,15 +34,15 @@ export class TripInvitation {
   @Column()
   tripId: string;
 
-  /** Always stored lower-case, like User.email. */
+  // always lower-case, like user.email
   @Column()
   email: string;
 
-  /** The role the invitee gets on accepting. Never OWNER: a trip has one owner. */
+  // the role given on accepting; never owner
   @Column({ type: 'enum', enum: TripRole })
   role: TripRole;
 
-  /** The guest participant this invitation claims, if any. Removing the guest removes the invitation. */
+  // the guest this invitation claims; removing the guest removes the invitation
   @ManyToOne(() => TripMember, { nullable: true, onDelete: 'CASCADE' })
   guestMember: TripMember | null;
 
@@ -58,13 +55,17 @@ export class TripInvitation {
   @Column()
   invitedById: string;
 
-  @Column({ type: 'enum', enum: InvitationStatus, default: InvitationStatus.PENDING })
+  @Column({
+    type: 'enum',
+    enum: InvitationStatus,
+    default: InvitationStatus.PENDING,
+  })
   status: InvitationStatus;
 
   @CreateDateColumn()
   createdAt: Date;
 
-  /** When the invitee accepted or declined, or an editor cancelled it. */
+  // when it was accepted, declined or cancelled
   @Column({ type: 'timestamptz', nullable: true })
   respondedAt: Date | null;
 }

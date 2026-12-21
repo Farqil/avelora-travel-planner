@@ -3,23 +3,23 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import countries from 'i18n-iso-countries';
 
-/** A city or a country the traveller can pick (AR-20). */
+/** a city or country the traveller can pick (ar-20) */
 export interface Place {
-  /** "city:1635882" (GeoNames id) or "country:ID". */
+  // "city:1635882" (geonames id) or "country:ID"
   id: string;
   kind: 'city' | 'country';
   name: string;
-  /** Province or state, e.g. "West Nusa Tenggara". Null for countries and when unknown. */
+  // province or state, e.g. "West Nusa Tenggara"; null for countries
   region: string | null;
   country: string;
   countryCode: string;
-  /** What the form shows and saves: "Mataram, West Nusa Tenggara, Indonesia". */
+  // what the form shows and saves: "Mataram, West Nusa Tenggara, Indonesia"
   label: string;
   latitude: number | null;
   longitude: number | null;
 }
 
-/** The shape of one entry in the all-the-cities package. */
+/** one entry of the all-the-cities package */
 interface RawCity {
   cityId: number;
   name: string;
@@ -29,22 +29,23 @@ interface RawCity {
   loc: { coordinates: [number, number] };
 }
 
+/** a city with its search keys worked out once */
 interface CityEntry {
   place: Place;
   key: string;
-  /** Region and country names, normalized, for "Kuta, Lombok" style searches. */
+  // region and country, for "kuta, lombok" searches
   areaKey: string;
   countryKey: string;
   population: number;
 }
 
+/** a country with every english name and alias ("usa", "uk"…) */
 interface CountryEntry {
   place: Place;
-  /** Every English name and alias: "united states of america", "usa", "us"... */
   keys: string[];
 }
 
-/** Lowercase, no accents, words separated by single spaces: "São Paulo" -> "sao paulo". */
+/** lowercase, no accents, single spaces: "São-Paulo" -> "sao paulo" */
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -54,34 +55,31 @@ export function normalize(text: string): string {
     .trim();
 }
 
-/** True when `text` starts with `query`, or one of its words does: "labuan bajo" matches "bajo". */
+/** text starts with the query, or one of its words does: "labuan bajo" matches "bajo" */
 function matchesWord(text: string, query: string): boolean {
   return text.startsWith(query) || text.includes(` ${query}`);
 }
 
-/**
- * Searches about 135,000 cities and towns of the world (population 1,000 or more, from GeoNames)
- * and every country. The data ships with the app, so search works offline, without an API key or
- * rate limit. It is loaded on the first search and then kept in memory.
- */
+/** offline search over ~135,000 world cities and every country, loaded on first use */
 @Injectable()
 export class PlacesService {
   private readonly logger = new Logger(PlacesService.name);
   private cities: CityEntry[] | null = null;
   private countryList: CountryEntry[] | null = null;
 
+  /** best matches for a query, countries first when asked for */
   search(query: string, limit: number, includeCountries: boolean): Place[] {
     this.load();
-    // "Kuta, Lombok": the part before the comma is the place, the rest its region or country.
+    // "kuta, lombok": before the comma is the place, after it the region or country
     const [first, ...rest] = query.split(',');
     const name = normalize(first);
     const area = normalize(rest.join(' '));
     if (!name) return [];
 
-    const countryHits = includeCountries && !area ? this.searchCountries(name).slice(0, 3) : [];
+    const countryHits =
+      includeCountries && !area ? this.searchCountries(name).slice(0, 3) : [];
 
-    // Rank: exact name, then name starting with the query, then a later word, then cities of a
-    // matching country. Bigger cities first within each rank.
+    // rank: exact name, prefix, later word, then country; bigger cities first
     const hits: { entry: CityEntry; rank: number }[] = [];
     for (const entry of this.cities!) {
       if (area && !matchesWord(entry.areaKey, area)) continue;
@@ -93,46 +91,63 @@ export class PlacesService {
       else continue;
       hits.push({ entry, rank });
     }
-    hits.sort((a, b) => a.rank - b.rank || b.entry.population - a.entry.population);
-
-    return [...countryHits, ...hits.slice(0, limit - countryHits.length).map((hit) => hit.entry.place)];
-  }
-
-  private searchCountries(name: string): Place[] {
-    return this.countryList!.filter((country) => country.keys.some((key) => matchesWord(key, name))).map(
-      (country) => country.place,
+    hits.sort(
+      (a, b) => a.rank - b.rank || b.entry.population - a.entry.population,
     );
+
+    return [
+      ...countryHits,
+      ...hits
+        .slice(0, limit - countryHits.length)
+        .map((hit) => hit.entry.place),
+    ];
   }
 
+  // countries whose name or an alias matches
+  private searchCountries(name: string): Place[] {
+    return this.countryList!.filter((country) =>
+      country.keys.some((key) => matchesWord(key, name)),
+    ).map((country) => country.place);
+  }
+
+  // builds the in-memory index once, on the first search
   private load(): void {
     if (this.cities) return;
     const started = Date.now();
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    countries.registerLocale(require('i18n-iso-countries/langs/en.json') as countries.LocaleData);
+    // english country names; read as json so no require() is needed
+    const english = JSON.parse(
+      readFileSync(require.resolve('i18n-iso-countries/langs/en.json'), 'utf8'),
+    ) as countries.LocaleData;
+    countries.registerLocale(english);
     const countryName = (code: string) => countries.getName(code, 'en') ?? code;
-    // GeoNames province/state names, keyed "ID.17". Same folder in src/ (tests) and dist/ (build).
-    const regions = JSON.parse(readFileSync(join(__dirname, '../../data/admin1.json'), 'utf8')) as Record<
-      string,
-      string
-    >;
+    // geonames province names keyed "ID.17"; the same relative path works from src/ and dist/
+    const regions = JSON.parse(
+      readFileSync(join(__dirname, '../../data/admin1.json'), 'utf8'),
+    ) as Record<string, string>;
 
-    this.countryList = Object.entries(countries.getNames('en', { select: 'all' })).map(([code, names]) => {
+    this.countryList = Object.entries(
+      countries.getNames('en', { select: 'all' }),
+    ).map(([code, names]) => {
+      const label = countryName(code);
       const place: Place = {
         id: `country:${code}`,
         kind: 'country',
-        name: countryName(code),
+        name: label,
         region: null,
-        country: countryName(code),
+        country: label,
         countryCode: code,
-        label: countryName(code),
+        label,
         latitude: null,
         longitude: null,
       };
-      return { place, keys: (Array.isArray(names) ? names : [names]).map(normalize) };
+      return {
+        place,
+        keys: (Array.isArray(names) ? names : [names]).map(normalize),
+      };
     });
 
-    // The package builds a big array of objects; keep only what search needs, then let it go.
+    // the package is a big array of objects: keep only what search needs, then let it go
     const modulePath = require.resolve('all-the-cities');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const raw = require(modulePath) as RawCity[];
@@ -140,7 +155,10 @@ export class PlacesService {
       const region = regions[`${city.country}.${city.adminCode}`] ?? null;
       const country = countryName(city.country);
       const [longitude, latitude] = city.loc.coordinates;
-      const label = [city.name, region !== city.name ? region : null, country].filter(Boolean).join(', ');
+      // skip the region when it repeats the city ("Jakarta, Jakarta")
+      const label = [city.name, region !== city.name ? region : null, country]
+        .filter(Boolean)
+        .join(', ');
       return {
         place: {
           id: `city:${city.cityId}`,
@@ -160,6 +178,8 @@ export class PlacesService {
       };
     });
     delete require.cache[modulePath];
-    this.logger.log(`Loaded ${this.cities.length} cities in ${Date.now() - started} ms`);
+    this.logger.log(
+      `Loaded ${this.cities.length} cities in ${Date.now() - started} ms`,
+    );
   }
 }

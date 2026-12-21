@@ -3,8 +3,8 @@ import { TripsModule } from '../trips/trips.module';
 import { MembersController } from './members.controller';
 import { MembersService } from './members.service';
 
+/** guests, roles and removing members; trips gives the repositories and guard */
 @Module({
-  // TripsModule gives the Trip/TripMember repositories and TripRoleGuard; MailService is global.
   imports: [TripsModule],
   controllers: [MembersController],
   providers: [MembersService],

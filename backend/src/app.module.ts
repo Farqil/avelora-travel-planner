@@ -14,9 +14,10 @@ import { PlanningModule } from './planning/planning.module';
 import { TripsModule } from './trips/trips.module';
 import { UsersModule } from './users/users.module';
 
+/** root module: config, database and every feature module */
 @Module({
   imports: [
-    // Jest sets NODE_ENV=test, so tests use .env.test and their own database.
+    // jest sets NODE_ENV=test, so tests read .env.test and use their own database
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
@@ -27,8 +28,7 @@ import { UsersModule } from './users/users.module';
         type: 'postgres',
         url: config.getOrThrow<string>('DATABASE_URL'),
         autoLoadEntities: true,
-        // Creates/updates tables from the entity classes. Fine for this project;
-        // a production deployment would use migrations instead.
+        // builds tables from the entities; production would use migrations instead
         synchronize: process.env.NODE_ENV !== 'production',
       }),
     }),
@@ -44,7 +44,7 @@ import { UsersModule } from './users/users.module';
     FinanceModule,
   ],
   providers: [
-    // Every route needs a valid access token unless it is marked @Public().
+    // every route needs a valid access token unless it is marked @Public()
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })

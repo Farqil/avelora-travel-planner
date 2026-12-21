@@ -1,11 +1,15 @@
-import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Trip } from '../../trips/entities/trip.entity';
 import { PriceSource } from './price-source';
 
-/**
- * A place to stay (AR-24, AR-25). Priced like hotel offers are: per room per night,
- * so the total is price x nights x rooms, split equally between the travellers.
- */
+/** a place to stay (ar-24, ar-25): price per room per night, like hotel offers */
 @Entity('stay_plans')
 export class StayPlan extends PriceSource {
   @PrimaryGeneratedColumn('uuid')
@@ -14,17 +18,18 @@ export class StayPlan extends PriceSource {
   @ManyToOne(() => Trip, { onDelete: 'CASCADE' })
   trip: Trip;
 
+  @Index()
   @Column()
   tripId: string;
 
-  /** E.g. "Villa Senggigi". */
+  // e.g. "Villa Senggigi"
   @Column({ length: 120 })
   name: string;
 
   @Column({ type: 'varchar', length: 200, nullable: true })
   location: string | null;
 
-  /** 'YYYY-MM-DD'. Check-out is after check-in; the difference is the number of nights. */
+  // 'yyyy-mm-dd'; check-out minus check-in = nights
   @Column({ type: 'date' })
   checkIn: string;
 
@@ -34,7 +39,7 @@ export class StayPlan extends PriceSource {
   @Column({ type: 'integer', default: 1 })
   rooms: number;
 
-  /** Whole rupiah, for one room for one night. */
+  // whole rupiah, one room for one night
   @Column({ type: 'integer' })
   pricePerNight: number;
 

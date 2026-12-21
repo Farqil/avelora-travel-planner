@@ -22,7 +22,10 @@ describe('Users / profile (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(dataSource);
-    user = await registerUser(app, { email: 'farqil@test.dev', name: 'Farqil' });
+    user = await registerUser(app, {
+      email: 'farqil@test.dev',
+      name: 'Farqil',
+    });
   });
 
   afterAll(async () => {
@@ -61,7 +64,11 @@ describe('Users / profile (e2e)', () => {
       const res = await request(app.getHttpServer())
         .patch('/api/users/me')
         .set(...bearer(user.accessToken))
-        .send({ name: 'Farqil A.', phone: '+62 812-3456-7890', homeCity: 'Surabaya' })
+        .send({
+          name: 'Farqil A.',
+          phone: '+62 812-3456-7890',
+          homeCity: 'Surabaya',
+        })
         .expect(200);
 
       expect(res.body).toMatchObject({
@@ -93,12 +100,19 @@ describe('Users / profile (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/users/me/avatar')
         .set(...bearer(user.accessToken))
-        .attach('file', PNG_1PX, { filename: 'me.png', contentType: 'image/png' })
+        .attach('file', PNG_1PX, {
+          filename: 'me.png',
+          contentType: 'image/png',
+        })
         .expect(201);
 
-      expect(res.body.avatarUrl).toMatch(/^\/uploads\/avatars\/[0-9a-f-]{36}\.png$/);
+      expect(res.body.avatarUrl).toMatch(
+        /^\/uploads\/avatars\/[0-9a-f-]{36}\.png$/,
+      );
 
-      const file = await request(app.getHttpServer()).get(res.body.avatarUrl).expect(200);
+      const file = await request(app.getHttpServer())
+        .get(res.body.avatarUrl)
+        .expect(200);
       expect(file.headers['content-type']).toBe('image/png');
 
       const me = await request(app.getHttpServer())
@@ -111,7 +125,10 @@ describe('Users / profile (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/users/me/avatar')
         .set(...bearer(user.accessToken))
-        .attach('file', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' })
+        .attach('file', Buffer.from('hello'), {
+          filename: 'notes.txt',
+          contentType: 'text/plain',
+        })
         .expect(400);
     });
 
@@ -119,7 +136,10 @@ describe('Users / profile (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/users/me/avatar')
         .set(...bearer(user.accessToken))
-        .attach('file', PNG_1PX, { filename: 'me.exe', contentType: 'image/png' })
+        .attach('file', PNG_1PX, {
+          filename: 'me.exe',
+          contentType: 'image/png',
+        })
         .expect(400);
     });
 
@@ -142,7 +162,10 @@ describe('Users / profile (e2e)', () => {
     it('rejects an upload without authentication (401)', async () => {
       await request(app.getHttpServer())
         .post('/api/users/me/avatar')
-        .attach('file', PNG_1PX, { filename: 'me.png', contentType: 'image/png' })
+        .attach('file', PNG_1PX, {
+          filename: 'me.png',
+          contentType: 'image/png',
+        })
         .expect(401);
     });
   });

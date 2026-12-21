@@ -6,9 +6,13 @@ import { TripInvitation } from './entities/trip-invitation.entity';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 
+/** invite by email, accept, decline, cancel */
 @Module({
-  // TripsModule gives the Trip/TripMember repositories and TripRoleGuard; MailService is global.
-  imports: [TypeOrmModule.forFeature([TripInvitation]), TripsModule, UsersModule],
+  imports: [
+    TypeOrmModule.forFeature([TripInvitation]),
+    TripsModule,
+    UsersModule,
+  ],
   controllers: [InvitationsController],
   providers: [InvitationsService],
 })

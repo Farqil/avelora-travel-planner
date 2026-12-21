@@ -16,28 +16,22 @@ import { ROLE_RANK, TripMember, TripRole } from './entities/trip-member.entity';
 
 export const MIN_TRIP_ROLE_KEY = 'minTripRole';
 
-/**
- * Marks a route as needing at least this role in the trip from the ":tripId" URL parameter.
- * Example: @MinTripRole(TripRole.EDITOR) lets editors and owners in, not viewers.
- */
-export const MinTripRole = (role: TripRole) => SetMetadata(MIN_TRIP_ROLE_KEY, role);
+/** the lowest role a route needs, e.g. @MinTripRole(TripRole.EDITOR) */
+export const MinTripRole = (role: TripRole) =>
+  SetMetadata(MIN_TRIP_ROLE_KEY, role);
 
-/**
- * Role-based access control per trip (AR-16).
- * - Trip does not exist             -> 404 Not Found
- * - Caller is not a member          -> 403 Forbidden
- * - Caller's role is below required -> 403 Forbidden
- * On success the caller's membership is put on request.tripMember for the controller.
- */
+/** per-trip access: unknown trip -> 404, not a member or role too low -> 403 */
 @Injectable()
 export class TripRoleGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @InjectRepository(Trip) private readonly trips: Repository<Trip>,
-    @InjectRepository(TripMember) private readonly members: Repository<TripMember>,
+    @InjectRepository(TripMember)
+    private readonly members: Repository<TripMember>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // viewer is the default: any member may read
     const required =
       this.reflector.getAllAndOverride<TripRole>(MIN_TRIP_ROLE_KEY, [
         context.getHandler(),
@@ -46,12 +40,20 @@ export class TripRoleGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<AppRequest>();
     const tripId = request.params.tripId;
-    if (typeof tripId !== 'string' || !isUUID(tripId) || !(await this.trips.existsBy({ id: tripId }))) {
+    if (typeof tripId !== 'string' || !isUUID(tripId)) {
       throw new NotFoundException('Trip not found');
     }
 
-    const member = await this.members.findOneBy({ tripId, userId: request.user!.id });
+    // one query on the happy path: a membership means the trip exists
+    const member = await this.members.findOneBy({
+      tripId,
+      userId: request.user!.id,
+    });
     if (!member) {
+      // only now tell "no such trip" apart from "not yours"
+      if (!(await this.trips.existsBy({ id: tripId }))) {
+        throw new NotFoundException('Trip not found');
+      }
       throw new ForbiddenException('You are not a member of this trip');
     }
     if (ROLE_RANK[member.role] < ROLE_RANK[required]) {

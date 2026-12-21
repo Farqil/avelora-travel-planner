@@ -10,9 +10,13 @@ import { ExpensesService } from './expenses.service';
 import { FinanceController } from './finance.controller';
 import { FinanceService } from './finance.service';
 
+/** expenses, contributions and the money summary; planning gives the budget */
 @Module({
-  // TripsModule gives the Trip/TripMember repositories and TripRoleGuard; MailService is global.
-  imports: [TypeOrmModule.forFeature([Expense, ExpenseShare, Contribution]), TripsModule, PlanningModule],
+  imports: [
+    TypeOrmModule.forFeature([Expense, ExpenseShare, Contribution]),
+    TripsModule,
+    PlanningModule,
+  ],
   controllers: [ExpensesController, FinanceController],
   providers: [ExpensesService, FinanceService],
 })

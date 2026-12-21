@@ -20,11 +20,18 @@ describe('splitEvenly()', () => {
 
 describe('settle()', () => {
   it('returns no transfers when everyone is even', () => {
-    expect(settle(new Map([['a', 0], ['b', 0]]))).toEqual([]);
+    expect(
+      settle(
+        new Map([
+          ['a', 0],
+          ['b', 0],
+        ]),
+      ),
+    ).toEqual([]);
   });
 
   it('pays the creditor back from each debtor', () => {
-    // A paid 300k for three people: A +200k, B -100k, C -100k.
+    // a paid 300k for three people: a +200k, b -100k, c -100k.
     const transfers = settle(
       new Map([
         ['a', 200_000],
@@ -48,7 +55,7 @@ describe('settle()', () => {
     const transfers = settle(balances);
     expect(transfers.length).toBeLessThanOrEqual(3);
 
-    // Applying the transfers brings every balance to 0.
+    // applying the transfers brings every balance to 0.
     for (const t of transfers) {
       balances.set(t.fromMemberId, balances.get(t.fromMemberId)! + t.amount);
       balances.set(t.toMemberId, balances.get(t.toMemberId)! - t.amount);

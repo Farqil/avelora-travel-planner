@@ -4,6 +4,7 @@ import { TripsModule } from '../trips/trips.module';
 import { ItineraryController } from './itinerary.controller';
 import { ItineraryService } from './itinerary.service';
 
+/** the itinerary reads trips and the plan */
 @Module({
   imports: [TripsModule, PlanningModule],
   controllers: [ItineraryController],

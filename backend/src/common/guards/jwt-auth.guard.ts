@@ -7,13 +7,9 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { AppRequest, AuthUser } from '../types';
+import { AppRequest } from '../types';
 
-/**
- * Global guard (registered in AppModule).
- * Reads "Authorization: Bearer <access token>", verifies it and puts the user on the request.
- * Missing or invalid token -> 401 Unauthorized.
- */
+/** global guard: checks the bearer token and puts the user on the request */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -22,6 +18,7 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // routes marked @Public() pass without a token
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -35,9 +32,11 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; email: string }>(token);
-      const user: AuthUser = { id: payload.sub, email: payload.email };
-      request.user = user;
+      const payload = await this.jwt.verifyAsync<{
+        sub: string;
+        email: string;
+      }>(token);
+      request.user = { id: payload.sub, email: payload.email };
       return true;
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');

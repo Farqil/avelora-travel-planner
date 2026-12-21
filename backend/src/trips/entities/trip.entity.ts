@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { TripMember } from './trip-member.entity';
 
+/** where a trip is in its life */
 export enum TripStatus {
   DRAFT = 'DRAFT',
   PLANNING = 'PLANNING',
@@ -16,6 +17,7 @@ export enum TripStatus {
   COMPLETED = 'COMPLETED',
 }
 
+/** a trip: the shared workspace everything else belongs to */
 @Entity('trips')
 export class Trip {
   @PrimaryGeneratedColumn('uuid')
@@ -27,15 +29,15 @@ export class Trip {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  /** Departure city (AR-19). */
+  // departure city (ar-19)
   @Column({ type: 'varchar', length: 120, nullable: true })
   origin: string | null;
 
-  /** Destination city or country (AR-20). */
+  // destination city or country (ar-20)
   @Column({ type: 'varchar', length: 120, nullable: true })
   destination: string | null;
 
-  /** 'YYYY-MM-DD' strings: a trip date has no time zone. */
+  // 'yyyy-mm-dd': a trip date has no time zone
   @Column({ type: 'date', nullable: true })
   startDate: string | null;
 
@@ -48,10 +50,7 @@ export class Trip {
   @Column({ type: 'varchar', nullable: true })
   coverUrl: string | null;
 
-  /**
-   * Budget per person in rupiah, the same for every traveller (AR-32). Owners and editors set it on
-   * the Planning tab, and it can't be lower than the planned cost per person. 0 = not set yet.
-   */
+  // same budget for every traveller, in rupiah; 0 = not set (ar-32)
   @Column({ type: 'integer', default: 0 })
   budgetPerPerson: number;
 
@@ -61,10 +60,8 @@ export class Trip {
   @OneToMany(() => TripMember, (member) => member.trip)
   members: TripMember[];
 
-  /** Not a column: filled by list queries with the number of members. */
+  // not columns: filled by the list query
   memberCount?: number;
-
-  /** Not a column: the caller's own membership, filled by list queries. */
   myMembership?: TripMember;
 
   @CreateDateColumn()

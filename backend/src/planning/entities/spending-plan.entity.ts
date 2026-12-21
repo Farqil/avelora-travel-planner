@@ -1,9 +1,16 @@
-import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { ExpenseCategory } from '../../finance/entities/expense.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 import { Pricing } from './pricing';
 
-/** What the flexible part of the budget is for: everything but transport and accommodation. */
+// what the spendable budget is for: everything but transport and accommodation
 export const SPENDING_CATEGORIES = [
   ExpenseCategory.FOOD,
   ExpenseCategory.ACTIVITY,
@@ -12,13 +19,7 @@ export const SPENDING_CATEGORIES = [
 ] as const;
 export type SpendingCategory = (typeof SPENDING_CATEGORIES)[number];
 
-/**
- * A planned meal, activity, souvenir or other cost (AR-29, AR-33, AR-34), e.g. "Seafood dinner
- * in Jimbaran, Rp 150.000 per person" or "Snorkelling boat, Rp 1.200.000 for the group".
- * Unlike transport and accommodation, these come out of the spendable part of the budget.
- * With a day (and a time) it is also an activity on the itinerary (AR-27 to AR-29); the price
- * can be 0 for free things like a sunset walk.
- */
+/** a planned meal, activity, souvenir or other cost; with a day it is on the itinerary */
 @Entity('spending_plans')
 export class SpendingPlan {
   @PrimaryGeneratedColumn('uuid')
@@ -27,6 +28,7 @@ export class SpendingPlan {
   @ManyToOne(() => Trip, { onDelete: 'CASCADE' })
   trip: Trip;
 
+  @Index()
   @Column()
   tripId: string;
 
@@ -36,25 +38,25 @@ export class SpendingPlan {
   @Column({ length: 120 })
   title: string;
 
-  /** 'YYYY-MM-DD', optional: some plans have a day, souvenirs usually don't. */
+  // 'yyyy-mm-dd', optional: souvenirs usually have no day
   @Column({ type: 'date', nullable: true })
   date: string | null;
 
-  /** 'HH:MM', local time at the destination. Only with a date; endTime only with startTime. */
+  // 'hh:mm' local time; only with a date, and an end only with a start
   @Column({ type: 'varchar', length: 5, nullable: true })
   startTime: string | null;
 
   @Column({ type: 'varchar', length: 5, nullable: true })
   endTime: string | null;
 
-  /** Where it happens, typed freely: "Pantai Senggigi", "Warung Menega, Jimbaran". */
+  // typed freely: "Pantai Senggigi"
   @Column({ type: 'varchar', length: 200, nullable: true })
   place: string | null;
 
   @Column({ type: 'text', nullable: true })
   notes: string | null;
 
-  /** Estimated price in whole rupiah. */
+  // estimated, whole rupiah
   @Column({ type: 'integer' })
   price: number;
 

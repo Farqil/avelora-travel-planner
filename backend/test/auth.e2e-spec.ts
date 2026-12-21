@@ -32,10 +32,17 @@ describe('Auth (e2e)', () => {
     it('creates a user, returns an access token and sets an httpOnly refresh cookie', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({ email: '  Farqil@Test.dev ', name: 'Farqil', password: VALID_PASSWORD })
+        .send({
+          email: '  Farqil@Test.dev ',
+          name: 'Farqil',
+          password: VALID_PASSWORD,
+        })
         .expect(201);
 
-      expect(res.body.user).toMatchObject({ email: 'farqil@test.dev', name: 'Farqil' });
+      expect(res.body.user).toMatchObject({
+        email: 'farqil@test.dev',
+        name: 'Farqil',
+      });
       expect(res.body.user.id).toEqual(expect.any(String));
       expect(res.body.user.passwordHash).toBeUndefined();
       expect(res.body.accessToken).toEqual(expect.any(String));
@@ -60,16 +67,40 @@ describe('Auth (e2e)', () => {
       await registerUser(app, { email: 'dup@test.dev' });
       await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({ email: 'DUP@test.dev', name: 'Other', password: VALID_PASSWORD })
+        .send({
+          email: 'DUP@test.dev',
+          name: 'Other',
+          password: VALID_PASSWORD,
+        })
         .expect(409);
     });
 
     it.each([
-      ['an invalid email', { email: 'not-an-email', name: 'A B', password: VALID_PASSWORD }],
-      ['a weak password', { email: 'weak@test.dev', name: 'A B', password: 'password' }],
-      ['a short password', { email: 'short@test.dev', name: 'A B', password: 'Ab1' }],
-      ['a missing name', { email: 'noname@test.dev', password: VALID_PASSWORD }],
-      ['an unknown field', { email: 'x@test.dev', name: 'A B', password: VALID_PASSWORD, role: 'admin' }],
+      [
+        'an invalid email',
+        { email: 'not-an-email', name: 'A B', password: VALID_PASSWORD },
+      ],
+      [
+        'a weak password',
+        { email: 'weak@test.dev', name: 'A B', password: 'password' },
+      ],
+      [
+        'a short password',
+        { email: 'short@test.dev', name: 'A B', password: 'Ab1' },
+      ],
+      [
+        'a missing name',
+        { email: 'noname@test.dev', password: VALID_PASSWORD },
+      ],
+      [
+        'an unknown field',
+        {
+          email: 'x@test.dev',
+          name: 'A B',
+          password: VALID_PASSWORD,
+          role: 'admin',
+        },
+      ],
     ])('rejects %s (400)', async (_label, body) => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
@@ -123,7 +154,7 @@ describe('Auth (e2e)', () => {
       const newCookies = getCookies(res);
       expect(newCookies.join(';')).not.toBe(user.cookies.join(';'));
 
-      // The new access token works on a protected route.
+      // the new access token works on a protected route.
       await request(app.getHttpServer())
         .get('/api/users/me')
         .set(...bearer(res.body.accessToken))
@@ -137,7 +168,7 @@ describe('Auth (e2e)', () => {
         .set('Cookie', user.cookies)
         .expect(200);
 
-      // Old token used again -> treated as stolen.
+      // old token used again -> treated as stolen.
       await request(app.getHttpServer())
         .post('/api/auth/refresh')
         .set('Cookie', user.cookies)
@@ -152,7 +183,9 @@ describe('Auth (e2e)', () => {
 
     it('rejects an expired refresh token (401)', async () => {
       const user = await registerUser(app);
-      await dataSource.query(`UPDATE refresh_tokens SET "expiresAt" = now() - interval '1 day'`);
+      await dataSource.query(
+        `UPDATE refresh_tokens SET "expiresAt" = now() - interval '1 day'`,
+      );
       await request(app.getHttpServer())
         .post('/api/auth/refresh')
         .set('Cookie', user.cookies)

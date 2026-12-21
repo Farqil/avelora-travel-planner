@@ -2,15 +2,13 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 
-/**
- * One row per issued refresh token. Only a SHA-256 hash of the token is stored,
- * so a leaked database does not leak usable tokens.
- */
+/** one row per issued refresh token; only its sha-256 hash is stored */
 @Entity('refresh_tokens')
 export class RefreshToken {
   @PrimaryGeneratedColumn('uuid')
@@ -19,6 +17,8 @@ export class RefreshToken {
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   user: User;
 
+  // indexed: logout-everywhere and cleanup look tokens up by user
+  @Index()
   @Column()
   userId: string;
 
@@ -28,7 +28,7 @@ export class RefreshToken {
   @Column({ type: 'timestamptz' })
   expiresAt: Date;
 
-  /** Set when the token is used (rotation) or on logout. */
+  // set when the token is used (rotation) or on logout
   @Column({ type: 'timestamptz', nullable: true })
   revokedAt: Date | null;
 

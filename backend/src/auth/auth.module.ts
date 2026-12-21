@@ -7,11 +7,12 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RefreshToken } from './entities/refresh-token.entity';
 
+/** register, login, refresh and logout */
 @Module({
   imports: [
     UsersModule,
     TypeOrmModule.forFeature([RefreshToken]),
-    // global: true so the global JwtAuthGuard can inject JwtService.
+    // global so the global jwt guard can inject JwtService
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],

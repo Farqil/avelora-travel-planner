@@ -10,34 +10,31 @@ import {
 import { User } from '../../users/entities/user.entity';
 import { Trip } from './trip.entity';
 
+/** what a member may do in a trip */
 export enum TripRole {
   OWNER = 'OWNER',
   EDITOR = 'EDITOR',
   VIEWER = 'VIEWER',
 }
 
-/** Higher number = more rights. Used by TripRoleGuard. */
+// higher number = more rights, compared by TripRoleGuard
 export const ROLE_RANK: Record<TripRole, number> = {
   [TripRole.VIEWER]: 1,
   [TripRole.EDITOR]: 2,
   [TripRole.OWNER]: 3,
 };
 
-/** Roles that can be given by an invitation or a role change. A trip has exactly one OWNER, its creator. */
+// roles an invitation or role change can give; the owner is always the creator
 export const ASSIGNABLE_ROLES = [TripRole.EDITOR, TripRole.VIEWER] as const;
 
-/** "EDITOR" -> "Editor", for emails. */
+/** "EDITOR" -> "Editor", for emails */
 export function roleLabel(role: TripRole): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }
 
-/**
- * A participant of a trip. Either a registered user (userId set) or a guest without an account (userId null).
- * Expenses, splits and contributions point at the member, not the user, so a guest's data
- * stays the same when the guest later joins with a real account (AR-52, AR-53).
- */
+/** a traveller in a trip: a user, or a guest without an account (userId null) */
 @Entity('trip_members')
-// One row per user per trip (AR-54). Postgres allows many NULLs, so many guests are fine.
+// one row per user per trip (ar-54); postgres allows many nulls, so many guests are fine
 @Index(['tripId', 'userId'], { unique: true })
 export class TripMember {
   @PrimaryGeneratedColumn('uuid')
@@ -52,10 +49,12 @@ export class TripMember {
   @ManyToOne(() => User, { nullable: true, eager: true })
   user: User | null;
 
+  // indexed: "my trips" looks members up by user
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   userId: string | null;
 
-  /** Shown everywhere in the trip. Copied from the user's name when a user joins. */
+  // the name shown in the trip; copied from the account when a user joins
   @Column({ length: 100 })
   displayName: string;
 
@@ -65,7 +64,7 @@ export class TripMember {
   @CreateDateColumn()
   joinedAt: Date;
 
-  /** Sent in every JSON response (getters are left out unless marked with @Expose). */
+  /** true for a guest; @Expose sends this getter in json */
   @Expose()
   get isGuest(): boolean {
     return this.userId === null;

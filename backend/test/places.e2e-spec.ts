@@ -2,9 +2,15 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { normalize } from '../src/places/places.service';
-import { bearer, createTestApp, registerUser, resetDatabase, TestUser } from './helpers';
+import {
+  bearer,
+  createTestApp,
+  registerUser,
+  resetDatabase,
+  TestUser,
+} from './helpers';
 
-/** City and country search for origin, destination and accommodation fields (AR-20). */
+/** city and country search for origin, destination and accommodation fields (ar-20). */
 describe('Places search (e2e)', () => {
   let app: NestExpressApplication;
   let dataSource: DataSource;
@@ -16,7 +22,9 @@ describe('Places search (e2e)', () => {
       .query(query)
       .set(...bearer(user.accessToken));
   const labels = async (query: Record<string, string | number | boolean>) =>
-    ((await search(query).expect(200)).body as { label: string }[]).map((place) => place.label);
+    ((await search(query).expect(200)).body as { label: string }[]).map(
+      (place) => place.label,
+    );
 
   beforeAll(async () => {
     ({ app, dataSource } = await createTestApp());
@@ -42,25 +50,41 @@ describe('Places search (e2e)', () => {
       latitude: expect.any(Number),
       longitude: expect.any(Number),
     });
-    expect((await labels({ q: 'Paris' }))[0]).toBe('Paris, Île-de-France, France');
+    expect((await labels({ q: 'Paris' }))[0]).toBe(
+      'Paris, Île-de-France, France',
+    );
   });
 
   it('finds small towns and later words of a name', async () => {
-    expect(await labels({ q: 'senggigi' })).toContain('Senggigi, West Nusa Tenggara, Indonesia');
-    // Names starting with the query rank first; a later word ("Labuan Bajo") still matches.
-    expect(await labels({ q: 'Bajo, Indonesia' })).toContain('Labuan Bajo, East Nusa Tenggara, Indonesia');
+    expect(await labels({ q: 'senggigi' })).toContain(
+      'Senggigi, West Nusa Tenggara, Indonesia',
+    );
+    // names starting with the query rank first; a later word ("labuan bajo") still matches.
+    expect(await labels({ q: 'Bajo, Indonesia' })).toContain(
+      'Labuan Bajo, East Nusa Tenggara, Indonesia',
+    );
   });
 
   it('ignores accents and case', async () => {
-    expect((await labels({ q: 'SAO PAULO' }))[0]).toMatch(/^São Paulo, .*Brazil$/);
+    expect((await labels({ q: 'SAO PAULO' }))[0]).toMatch(
+      /^São Paulo, .*Brazil$/,
+    );
   });
 
   it('narrows by region or country after a comma', async () => {
     const all = await labels({ q: 'Paris', limit: 20 });
-    expect(all.some((label) => label.endsWith('United States of America'))).toBe(true);
+    expect(
+      all.some((label) => label.endsWith('United States of America')),
+    ).toBe(true);
     const inUs = await labels({ q: 'Paris, united states' });
     expect(inUs.length).toBeGreaterThan(0);
-    expect(inUs.every((label) => label.startsWith('Paris') && label.endsWith('United States of America'))).toBe(true);
+    expect(
+      inUs.every(
+        (label) =>
+          label.startsWith('Paris') &&
+          label.endsWith('United States of America'),
+      ),
+    ).toBe(true);
   });
 
   it("lists a country's biggest cities when the query is a country", async () => {
@@ -70,10 +94,17 @@ describe('Places search (e2e)', () => {
 
   it('suggests the country itself when asked to', async () => {
     const res = await search({ q: 'japan', countries: true }).expect(200);
-    expect(res.body[0]).toMatchObject({ kind: 'country', id: 'country:JP', label: 'Japan', latitude: null });
+    expect(res.body[0]).toMatchObject({
+      kind: 'country',
+      id: 'country:JP',
+      label: 'Japan',
+      latitude: null,
+    });
     expect(res.body[1]).toMatchObject({ kind: 'city', countryCode: 'JP' });
-    // Aliases work too.
-    expect((await search({ q: 'usa', countries: true }).expect(200)).body[0]).toMatchObject({ countryCode: 'US' });
+    // aliases work too.
+    expect(
+      (await search({ q: 'usa', countries: true }).expect(200)).body[0],
+    ).toMatchObject({ countryCode: 'US' });
   });
 
   it('respects the limit and returns nothing for an unknown place', async () => {
@@ -91,7 +122,10 @@ describe('Places search (e2e)', () => {
   });
 
   it('is for signed-in users only (401)', async () => {
-    await request(app.getHttpServer()).get('/api/places').query({ q: 'bali' }).expect(401);
+    await request(app.getHttpServer())
+      .get('/api/places')
+      .query({ q: 'bali' })
+      .expect(401);
   });
 
   it('normalizes text for matching', () => {

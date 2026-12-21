@@ -23,27 +23,31 @@ import {
 } from './dto/planning.dto';
 import { PlanningService } from './planning.service';
 
-/**
- * Planning tab: transport legs, accommodation, food/activity/souvenir plans and the budget per person.
- * Every member reads; owners and editors change. Every change returns the whole plan.
- */
+/** planning tab: members read, owners and editors change, every change returns the plan */
 @Controller('trips/:tripId')
 @UseGuards(TripRoleGuard)
 export class PlanningController {
   constructor(private readonly planningService: PlanningService) {}
 
-  /** GET /api/trips/:tripId/plan */
+  /** get /api/trips/:tripId/plan */
   @Get('plan')
   getPlan(@CurrentMember() me: TripMember) {
     return this.planningService.getPlan(me.tripId);
   }
 
+  // ---- transport legs ----
+
+  /** post /api/trips/:tripId/plan/transports */
   @Post('plan/transports')
   @MinTripRole(TripRole.EDITOR)
-  addTransport(@CurrentMember() me: TripMember, @Body() dto: CreateTransportDto) {
+  addTransport(
+    @CurrentMember() me: TripMember,
+    @Body() dto: CreateTransportDto,
+  ) {
     return this.planningService.addTransport(me.tripId, dto);
   }
 
+  /** patch /api/trips/:tripId/plan/transports/:id */
   @Patch('plan/transports/:id')
   @MinTripRole(TripRole.EDITOR)
   updateTransport(
@@ -54,18 +58,26 @@ export class PlanningController {
     return this.planningService.updateTransport(me.tripId, id, dto);
   }
 
+  /** delete /api/trips/:tripId/plan/transports/:id */
   @Delete('plan/transports/:id')
   @MinTripRole(TripRole.EDITOR)
-  removeTransport(@CurrentMember() me: TripMember, @Param('id', ParseUUIDPipe) id: string) {
+  removeTransport(
+    @CurrentMember() me: TripMember,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.planningService.removeTransport(me.tripId, id);
   }
 
+  // ---- accommodation ----
+
+  /** post /api/trips/:tripId/plan/stays */
   @Post('plan/stays')
   @MinTripRole(TripRole.EDITOR)
   addStay(@CurrentMember() me: TripMember, @Body() dto: CreateStayDto) {
     return this.planningService.addStay(me.tripId, dto);
   }
 
+  /** patch /api/trips/:tripId/plan/stays/:id */
   @Patch('plan/stays/:id')
   @MinTripRole(TripRole.EDITOR)
   updateStay(
@@ -76,18 +88,26 @@ export class PlanningController {
     return this.planningService.updateStay(me.tripId, id, dto);
   }
 
+  /** delete /api/trips/:tripId/plan/stays/:id */
   @Delete('plan/stays/:id')
   @MinTripRole(TripRole.EDITOR)
-  removeStay(@CurrentMember() me: TripMember, @Param('id', ParseUUIDPipe) id: string) {
+  removeStay(
+    @CurrentMember() me: TripMember,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.planningService.removeStay(me.tripId, id);
   }
 
+  // ---- food, activities and more (also the itinerary's activities) ----
+
+  /** post /api/trips/:tripId/plan/spending */
   @Post('plan/spending')
   @MinTripRole(TripRole.EDITOR)
   addSpending(@CurrentMember() me: TripMember, @Body() dto: CreateSpendingDto) {
     return this.planningService.addSpending(me.tripId, dto);
   }
 
+  /** patch /api/trips/:tripId/plan/spending/:id */
   @Patch('plan/spending/:id')
   @MinTripRole(TripRole.EDITOR)
   updateSpending(
@@ -98,13 +118,17 @@ export class PlanningController {
     return this.planningService.updateSpending(me.tripId, id, dto);
   }
 
+  /** delete /api/trips/:tripId/plan/spending/:id */
   @Delete('plan/spending/:id')
   @MinTripRole(TripRole.EDITOR)
-  removeSpending(@CurrentMember() me: TripMember, @Param('id', ParseUUIDPipe) id: string) {
+  removeSpending(
+    @CurrentMember() me: TripMember,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.planningService.removeSpending(me.tripId, id);
   }
 
-  /** PATCH /api/trips/:tripId/budget — at least the planned cost per person. */
+  /** patch /api/trips/:tripId/budget: at least the planned cost per person */
   @Patch('budget')
   @MinTripRole(TripRole.EDITOR)
   setBudget(@CurrentMember() me: TripMember, @Body() dto: SetBudgetDto) {

@@ -1,11 +1,8 @@
 import { addDays, ItineraryDay } from './itinerary.builder';
 
-/**
- * A minimal iCalendar (RFC 5545) writer for the itinerary export (AR-31): one event per transport
- * leg and activity, and one all-day event per stay. Times are "floating" (no time zone): 09:00
- * means 09:00 wherever the traveller is, which is how the plan was written.
- */
+// .ics writer (rfc 5545) for the itinerary export, with floating local times
 
+/** a stay as the calendar needs it */
 export interface CalendarStay {
   id: string;
   name: string;
@@ -14,6 +11,7 @@ export interface CalendarStay {
   checkOut: string;
 }
 
+// event titles per transport mode
 const MODE_LABEL: Record<string, string> = {
   PLANE: 'Flight',
   TRAIN: 'Train',
@@ -24,19 +22,24 @@ const MODE_LABEL: Record<string, string> = {
   OTHER: 'Transport',
 };
 
-/** Escapes text values: backslash, semicolon, comma and new lines. */
+/** escapes text values: backslash, semicolon, comma and new lines */
 export function escapeText(text: string): string {
-  return text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
 }
 
-/** Folds a content line at 75 bytes, never inside a UTF-8 character; continuation lines start with a space. */
+/** folds a line at 75 bytes without splitting a character */
 export function foldLine(line: string): string {
   const parts: string[] = [];
   let current = '';
   let bytes = 0;
   for (const char of line) {
     const size = Buffer.byteLength(char);
-    const limit = parts.length === 0 ? 75 : 74; // continuation lines lose a byte to the leading space
+    // continuation lines lose a byte to the leading space
+    const limit = parts.length === 0 ? 75 : 74;
     if (bytes + size > limit) {
       parts.push(current);
       current = '';
@@ -49,20 +52,30 @@ export function foldLine(line: string): string {
   return parts.join('\r\n ');
 }
 
+// "2027-01-15" -> "20270115", "09:30" -> "093000"
 const compactDate = (date: string) => date.replace(/-/g, '');
 const compactTime = (time: string) => `${time.replace(':', '')}00`;
 
+/** wraps lines in one vevent, skipping the nulls */
 function event(lines: (string | null)[]): string[] {
-  return ['BEGIN:VEVENT', ...lines.filter((l): l is string => l !== null), 'END:VEVENT'];
+  return [
+    'BEGIN:VEVENT',
+    ...lines.filter((l): l is string => l !== null),
+    'END:VEVENT',
+  ];
 }
 
+/** the whole .ics file for a trip */
 export function buildCalendar(
   trip: { title: string },
   days: ItineraryDay[],
   stays: CalendarStay[],
   now: Date = new Date(),
 ): string {
-  const stamp = `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`;
+  const stamp = `DTSTAMP:${now
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')}`;
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -78,7 +91,7 @@ export function buildCalendar(
         `UID:stay-${stay.id}@avelora`,
         stamp,
         `DTSTART;VALUE=DATE:${compactDate(stay.checkIn)}`,
-        // All-day DTEND is exclusive: the event covers the nights, check-out day not included.
+        // an all-day end is exclusive: it covers the nights, not the check-out day
         `DTEND;VALUE=DATE:${compactDate(stay.checkOut)}`,
         `SUMMARY:${escapeText(`Stay: ${stay.name}`)}`,
         stay.location ? `LOCATION:${escapeText(stay.location)}` : null,
@@ -87,16 +100,26 @@ export function buildCalendar(
     );
   }
 
+  // transport and activities; check-in/out lines are covered by the stay events
   for (const day of days) {
     for (const entry of day.entries) {
       if (entry.kind !== 'transport' && entry.kind !== 'activity') continue;
-      const summary = entry.kind === 'transport' ? `${MODE_LABEL[entry.mode ?? 'OTHER']}: ${entry.title}` : entry.title;
+      const summary =
+        entry.kind === 'transport'
+          ? `${MODE_LABEL[entry.mode ?? 'OTHER']}: ${entry.title}`
+          : entry.title;
+      // timed: an hour when there is no end; untimed: all day
       const when = entry.startTime
         ? [
             `DTSTART:${compactDate(day.date)}T${compactTime(entry.startTime)}`,
-            entry.endTime ? `DTEND:${compactDate(day.date)}T${compactTime(entry.endTime)}` : 'DURATION:PT1H',
+            entry.endTime
+              ? `DTEND:${compactDate(day.date)}T${compactTime(entry.endTime)}`
+              : 'DURATION:PT1H',
           ]
-        : [`DTSTART;VALUE=DATE:${compactDate(day.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(day.date, 1))}`];
+        : [
+            `DTSTART;VALUE=DATE:${compactDate(day.date)}`,
+            `DTEND;VALUE=DATE:${compactDate(addDays(day.date, 1))}`,
+          ];
       lines.push(
         ...event([
           `UID:${entry.kind}-${entry.sourceId}@avelora`,

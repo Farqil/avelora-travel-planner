@@ -7,20 +7,18 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+/** a registered account */
 @Entity('users')
 export class User {
-  /** Random UUID: the unique user ID, separate from email (AR-04). */
+  // random uuid: the user id, separate from the email (ar-04)
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Always stored lower-case. */
+  // always stored lower-case
   @Column({ unique: true })
   email: string;
 
-  /**
-   * bcrypt hash. select: false keeps it out of every query unless asked for explicitly,
-   * and @Exclude() keeps it out of every JSON response even if it was loaded.
-   */
+  // bcrypt hash: never selected unless asked for, never sent in json
   @Exclude()
   @Column({ select: false })
   passwordHash: string;

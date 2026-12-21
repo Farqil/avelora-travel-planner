@@ -1,23 +1,31 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { In, Repository } from 'typeorm';
-import { ROLE_RANK, TripMember, TripRole } from '../trips/entities/trip-member.entity';
+import {
+  ROLE_RANK,
+  TripMember,
+  TripRole,
+} from '../trips/entities/trip-member.entity';
 
-/**
- * Permission rules for money records, on top of TripRoleGuard (any member may read):
- * - Owners and editors record and change anything for anyone.
- * - Viewers record only their own expenses and contributions, and change only what they recorded.
- */
+// money rules: owners and editors act for anyone, viewers only for themselves
+
+/** true for owners and editors: they may record money for other members */
 export function canActForOthers(me: TripMember): boolean {
   return ROLE_RANK[me.role] >= ROLE_RANK[TripRole.EDITOR];
 }
 
-export function assertCanManage(me: TripMember, record: { createdById: string }): void {
+/** viewers may only change what they recorded themselves */
+export function assertCanManage(
+  me: TripMember,
+  record: { createdById: string },
+): void {
   if (!canActForOthers(me) && record.createdById !== me.userId) {
-    throw new ForbiddenException('You can only change what you recorded yourself');
+    throw new ForbiddenException(
+      'You can only change what you recorded yourself',
+    );
   }
 }
 
-/** Every id must be a member of this trip, so money can't be booked on another trip's people. */
+/** every id must be a member of this trip, so money can't land on another trip's people */
 export async function assertMembersOfTrip(
   members: Repository<TripMember>,
   tripId: string,

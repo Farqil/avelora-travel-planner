@@ -1,11 +1,15 @@
-import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { TripMember } from '../../trips/entities/trip-member.entity';
 import { Trip } from '../../trips/entities/trip.entity';
 
-/**
- * Money a member prepared or deposited for the trip (AR-36), e.g. a transfer to the group's cash.
- * It is tracked next to expenses but does not change who owes whom.
- */
+/** money a member prepared for the trip (ar-36) */
 @Entity('contributions')
 export class Contribution {
   @PrimaryGeneratedColumn('uuid')
@@ -14,16 +18,19 @@ export class Contribution {
   @ManyToOne(() => Trip, { onDelete: 'CASCADE' })
   trip: Trip;
 
+  @Index()
   @Column()
   tripId: string;
 
   @ManyToOne(() => TripMember, { eager: true })
   member: TripMember;
 
+  // indexed: removing a member checks for their contributions
+  @Index()
   @Column()
   memberId: string;
 
-  /** Whole rupiah. */
+  // whole rupiah
   @Column({ type: 'integer' })
   amount: number;
 

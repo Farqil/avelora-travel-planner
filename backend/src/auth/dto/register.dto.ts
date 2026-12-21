@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
 
+/** post /api/auth/register body */
 export class RegisterDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
@@ -9,11 +10,12 @@ export class RegisterDto {
   @MaxLength(254)
   email: string;
 
-  /** At least 8 characters with a lower-case letter, an upper-case letter and a digit. */
+  // 8-72 characters (bcrypt reads 72 at most) with a lower, an upper and a digit
   @IsString()
   @Length(8, 72)
   @Matches(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
-    message: 'password must contain an upper-case letter, a lower-case letter and a digit',
+    message:
+      'password must contain an upper-case letter, a lower-case letter and a digit',
   })
   password: string;
 

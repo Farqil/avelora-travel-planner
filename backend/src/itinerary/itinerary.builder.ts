@@ -1,44 +1,54 @@
 import { ExpenseCategory } from '../finance/entities/expense.entity';
 import { TransportMode } from '../planning/entities/transport-plan.entity';
-import type { SpendingView, StayView, TransportView } from '../planning/planning.service';
+import type {
+  SpendingView,
+  StayView,
+  TransportView,
+} from '../planning/planning.service';
 
-/** One line on a day of the itinerary. */
+/** one line on a day of the itinerary */
 export interface ItineraryEntry {
   kind: 'transport' | 'check-in' | 'check-out' | 'activity';
-  /** The transport leg, stay or activity it comes from; edit it there. */
+  // the transport leg, stay or activity it comes from; edit it there
   sourceId: string;
-  /** 'HH:MM' or null when it has no time ("anytime"). */
+  // 'hh:mm', or null for "anytime"
   startTime: string | null;
   endTime: string | null;
   title: string;
-  /** Only for transport. */
+  // transport only
   mode: TransportMode | null;
   category: ExpenseCategory;
-  /** Where to be: the departure city for transport, the stay's city, the activity's place. */
+  // where to be: departure city, the stay's city or the activity's place
   place: string | null;
-  /** Extra line: the airline or operator for transport. */
+  // extra line: the airline or operator
   detail: string | null;
   notes: string | null;
-  /** Cost for one traveller. Check-in and check-out are 0: the stay is counted once, in the plan. */
+  // cost for one traveller; check-in/out are 0 (the stay is counted once, in the plan)
   perPerson: number;
-  /** True when its time overlaps another entry on the same day. */
+  // its time clashes with another entry that day
   overlaps: boolean;
 }
 
+/** one day of the itinerary */
 export interface ItineraryDay {
-  /** 'YYYY-MM-DD' */
+  // 'yyyy-mm-dd'
   date: string;
-  /** 1 for the trip's first day. Null for a day outside the trip's dates. */
+  // 1 for the first day; null outside the trip's dates
   dayNumber: number | null;
-  /** True when something is planned on a day before the start or after the end of the trip. */
+  // something is planned before the start or after the end
   outsideTrip: boolean;
   entries: ItineraryEntry[];
-  /** Where the group sleeps that night. */
-  stayTonight: { sourceId: string; name: string; location: string | null } | null;
-  /** Activities that day, per traveller (food, tickets...). Transport and stays are fixed costs. */
+  // where the group sleeps that night
+  stayTonight: {
+    sourceId: string;
+    name: string;
+    location: string | null;
+  } | null;
+  // activities that day per traveller; transport and stays are fixed costs
   spendingPerPerson: number;
 }
 
+/** what the itinerary is built from: the trip's dates and its plan */
 export interface ItineraryInput {
   startDate: string | null;
   endDate: string | null;
@@ -47,31 +57,32 @@ export interface ItineraryInput {
   activities: SpendingView[];
 }
 
-/** Trips longer than this show only the days that have something planned. */
+// longer trips show only the days that have something planned
 const MAX_DAYS = 120;
 
-/** "2027-01-15" + 1 -> "2027-01-16" (UTC, so no time-zone shifts). */
+/** "2027-01-15" + 1 -> "2027-01-16" (utc, so no time-zone shifts) */
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
+/** whole days from one date to another */
 function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
 }
 
-/**
- * Within a day: check-out first, then everything with a time in time order, then untimed
- * transport and activities, then check-in. Ties keep the order they came in.
- */
+/** sort key within a day: check-out, timed things by time, untimed things, then check-in */
 function slot(entry: ItineraryEntry): [number, string] {
   if (entry.kind === 'check-out' && !entry.startTime) return [0, ''];
   if (entry.kind === 'check-in' && !entry.startTime) return [3, ''];
   return entry.startTime ? [1, entry.startTime] : [2, ''];
 }
 
-/** Marks entries whose times overlap. An entry without an end time is a moment at its start time. */
+/** flags entries whose times overlap; no end time = a moment at its start */
 function markOverlaps(entries: ItineraryEntry[]): void {
   const timed = entries.filter((e) => e.startTime);
   for (let i = 0; i < timed.length; i++) {
@@ -80,7 +91,10 @@ function markOverlaps(entries: ItineraryEntry[]): void {
       const b = timed[j];
       const aEnd = a.endTime ?? a.startTime!;
       const bEnd = b.endTime ?? b.startTime!;
-      if (a.startTime === b.startTime || (a.startTime! < bEnd && b.startTime! < aEnd)) {
+      if (
+        a.startTime === b.startTime ||
+        (a.startTime! < bEnd && b.startTime! < aEnd)
+      ) {
         a.overlaps = true;
         b.overlaps = true;
       }
@@ -88,16 +102,28 @@ function markOverlaps(entries: ItineraryEntry[]): void {
   }
 }
 
-/**
- * Builds the day-by-day itinerary (AR-27, AR-28) from the plan: transport legs on their
- * departure day, check-in and check-out of every stay, and every activity that has a day.
- * Every day of the trip is listed, even empty ones, so there is room to plan them.
- */
-export function buildItinerary(input: ItineraryInput): { days: ItineraryDay[]; unscheduled: ItineraryEntry[] } {
+/** builds the day-by-day itinerary from the plan (ar-27, ar-28) */
+export function buildItinerary(input: ItineraryInput): {
+  days: ItineraryDay[];
+  unscheduled: ItineraryEntry[];
+} {
+  // entries grouped by date
   const byDate = new Map<string, ItineraryEntry[]>();
-  const add = (date: string, entry: ItineraryEntry) => byDate.set(date, [...(byDate.get(date) ?? []), entry]);
-  const base = { endTime: null, mode: null, detail: null, notes: null, perPerson: 0, overlaps: false };
+  const add = (date: string, entry: ItineraryEntry) => {
+    const list = byDate.get(date);
+    if (list) list.push(entry);
+    else byDate.set(date, [entry]);
+  };
+  const base = {
+    endTime: null,
+    mode: null,
+    detail: null,
+    notes: null,
+    perPerson: 0,
+    overlaps: false,
+  };
 
+  // transport legs on their departure day
   for (const leg of input.transports) {
     if (!leg.departureDate) continue;
     add(leg.departureDate, {
@@ -114,11 +140,27 @@ export function buildItinerary(input: ItineraryInput): { days: ItineraryDay[]; u
       perPerson: leg.perPerson,
     });
   }
+  // a check-in and a check-out line per stay
   for (const stay of input.stays) {
-    const common = { ...base, sourceId: stay.id, startTime: null, category: ExpenseCategory.ACCOMMODATION, place: stay.location };
-    add(stay.checkIn, { ...common, kind: 'check-in', title: `Check in: ${stay.name}` });
-    add(stay.checkOut, { ...common, kind: 'check-out', title: `Check out: ${stay.name}` });
+    const common = {
+      ...base,
+      sourceId: stay.id,
+      startTime: null,
+      category: ExpenseCategory.ACCOMMODATION,
+      place: stay.location,
+    };
+    add(stay.checkIn, {
+      ...common,
+      kind: 'check-in',
+      title: `Check in: ${stay.name}`,
+    });
+    add(stay.checkOut, {
+      ...common,
+      kind: 'check-out',
+      title: `Check out: ${stay.name}`,
+    });
   }
+  // activities on their day; without a day they wait in "unscheduled"
   const unscheduled: ItineraryEntry[] = [];
   for (const item of input.activities) {
     const entry: ItineraryEntry = {
@@ -137,12 +179,18 @@ export function buildItinerary(input: ItineraryInput): { days: ItineraryDay[]; u
     else unscheduled.push(entry);
   }
 
-  // Every day of the trip, plus any day outside it that has something planned.
+  // every day of the trip, plus planned days outside it
   const { startDate, endDate } = input;
-  const hasRange = Boolean(startDate && endDate && endDate >= startDate && daysBetween(startDate, endDate) < MAX_DAYS);
+  const hasRange = Boolean(
+    startDate &&
+    endDate &&
+    endDate >= startDate &&
+    daysBetween(startDate, endDate) < MAX_DAYS,
+  );
   const dates = new Set(byDate.keys());
   if (hasRange) {
-    for (let date = startDate!; date <= endDate!; date = addDays(date, 1)) dates.add(date);
+    for (let date = startDate!; date <= endDate!; date = addDays(date, 1))
+      dates.add(date);
   }
   const sorted = [...dates].sort();
   const first = hasRange ? startDate! : sorted[0];
@@ -157,15 +205,22 @@ export function buildItinerary(input: ItineraryInput): { days: ItineraryDay[]; u
       })
       .map(({ entry }) => entry);
     markOverlaps(entries);
+    // the stay that covers this night, if any
     const outsideTrip = hasRange && (date < startDate! || date > endDate!);
-    const stay = input.stays.find((s) => s.checkIn <= date && date < s.checkOut);
+    const stay = input.stays.find(
+      (s) => s.checkIn <= date && date < s.checkOut,
+    );
     return {
       date,
       dayNumber: outsideTrip ? null : daysBetween(first, date) + 1,
       outsideTrip,
       entries,
-      stayTonight: stay ? { sourceId: stay.id, name: stay.name, location: stay.location } : null,
-      spendingPerPerson: entries.filter((e) => e.kind === 'activity').reduce((sum, e) => sum + e.perPerson, 0),
+      stayTonight: stay
+        ? { sourceId: stay.id, name: stay.name, location: stay.location }
+        : null,
+      spendingPerPerson: entries
+        .filter((e) => e.kind === 'activity')
+        .reduce((sum, e) => sum + e.perPerson, 0),
     };
   });
 

@@ -18,15 +18,16 @@ import {
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { ExpenseCategory, ExpenseType } from '../entities/expense.entity';
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 const DATE_ONLY = { strict: true, strictSeparator: true };
 const DATE_MESSAGE = { message: 'must be a date like 2026-12-24' };
 
-/** Upper limit for one amount: 1 billion rupiah, well inside a Postgres integer. */
+// one amount is at most 1 billion rupiah, well inside a postgres integer
 const MAX_AMOUNT = 1_000_000_000;
 
-/** POST /trips/:tripId/expenses */
+/** post /trips/:tripId/expenses body */
 export class CreateExpenseDto {
   @Transform(trim)
   @IsString()
@@ -49,11 +50,11 @@ export class CreateExpenseDto {
   @Length(10, 10, DATE_MESSAGE)
   spentOn: string;
 
-  /** The member who paid. */
+  // the member who paid
   @IsUUID()
   paidById: string;
 
-  /** SHARED only: the members who split the cost equally (the payer may or may not be one of them). */
+  // shared only: who splits it equally (the payer may or may not be one of them)
   @ValidateIf((dto: CreateExpenseDto) => dto.type === ExpenseType.SHARED)
   @IsUUID('all', { each: true })
   @ArrayMinSize(1)
@@ -62,7 +63,7 @@ export class CreateExpenseDto {
   participantIds?: string[];
 }
 
-/** PATCH /trips/:tripId/expenses/:expenseId — every field optional; shares are recalculated. */
+/** patch /trips/:tripId/expenses/:expenseId body: all optional, shares recalculated */
 export class UpdateExpenseDto {
   @IsOptional()
   @Transform(trim)
@@ -101,9 +102,9 @@ export class UpdateExpenseDto {
   participantIds?: string[];
 }
 
-/** GET /trips/:tripId/expenses?search=dinner&category=FOOD&type=SHARED&memberId=...&from=...&to=...&page=1 */
+/** get /trips/:tripId/expenses with search, filters and pages */
 export class ListExpensesQueryDto extends PaginationQueryDto {
-  /** Matches the title (case-insensitive). */
+  // matches the title, case-insensitive
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -118,7 +119,7 @@ export class ListExpensesQueryDto extends PaginationQueryDto {
   @IsEnum(ExpenseType)
   type?: ExpenseType;
 
-  /** Expenses this member paid or has a share in. */
+  // expenses this member paid or has a share in
   @IsOptional()
   @IsUUID()
   memberId?: string;
@@ -132,7 +133,7 @@ export class ListExpensesQueryDto extends PaginationQueryDto {
   to?: string;
 }
 
-/** POST /trips/:tripId/contributions */
+/** post /trips/:tripId/contributions body */
 export class CreateContributionDto {
   @IsUUID()
   memberId: string;

@@ -1,8 +1,11 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsUUID, MaxLength } from 'class-validator';
-import { ASSIGNABLE_ROLES, TripRole } from '../../trips/entities/trip-member.entity';
+import {
+  ASSIGNABLE_ROLES,
+  TripRole,
+} from '../../trips/entities/trip-member.entity';
 
-/** POST /trips/:tripId/invitations */
+/** post /trips/:tripId/invitations body */
 export class CreateInvitationDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
@@ -14,7 +17,7 @@ export class CreateInvitationDto {
   @IsIn(ASSIGNABLE_ROLES, { message: 'role must be EDITOR or VIEWER' })
   role: TripRole;
 
-  /** Optional: the guest participant this person is. Accepting links the guest to their account. */
+  // optional: the guest this person is; accepting links the guest to their account
   @IsOptional()
   @IsUUID()
   guestMemberId?: string;

@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { definedOnly } from '../common/db';
 import { rupiah } from '../mail/mail.service';
 import { TripMember } from '../trips/entities/trip-member.entity';
 import { Trip } from '../trips/entities/trip.entity';
@@ -13,51 +18,94 @@ import {
   UpdateStayDto,
   UpdateTransportDto,
 } from './dto/planning.dto';
-import { SPENDING_CATEGORIES, SpendingCategory, SpendingPlan } from './entities/spending-plan.entity';
+import {
+  SPENDING_CATEGORIES,
+  SpendingCategory,
+  SpendingPlan,
+} from './entities/spending-plan.entity';
 import { StayPlan } from './entities/stay-plan.entity';
 import { TransportPlan } from './entities/transport-plan.entity';
-import { nightsBetween, stayPerPerson, stayTotal, pricePerPerson } from './planning.math';
+import {
+  nightsBetween,
+  pricePerPerson,
+  stayPerPerson,
+  stayTotal,
+} from './planning.math';
 
+// plan rows with what the api works out for them
 export type TransportView = TransportPlan & { perPerson: number };
-export type StayView = StayPlan & { nights: number; total: number; perPerson: number };
+export type StayView = StayPlan & {
+  nights: number;
+  total: number;
+  perPerson: number;
+};
 export type SpendingView = SpendingPlan & { perPerson: number };
 
-/** Everything the Planning tab shows. Amounts in rupiah, per traveller unless named otherwise. */
+/** get /trips/:tripId/plan: amounts in rupiah, per traveller unless named otherwise */
 export interface TripPlan {
   transports: TransportView[];
   stays: StayView[];
-  /** Planned food, activities, souvenirs and other costs. */
+  // planned food, activities, souvenirs and other costs
   spending: SpendingView[];
   travellers: number;
-  /** Transport + accommodation: the trip's fixed cost (AR-34). */
+  // transport + accommodation: the fixed cost (ar-34)
   fixedPerPerson: { transport: number; accommodation: number; total: number };
-  /** Planned food, activities, souvenirs and other costs, by category (AR-33). */
+  // planned spending by category (ar-33)
   spendingPerPerson: Record<SpendingCategory, number> & { total: number };
-  /** Fixed + spending: the whole plan. The budget can't be lower (AR-32, AR-34). */
+  // fixed + spending: the budget can't be lower (ar-32, ar-34)
   plannedPerPerson: number;
-  /** The same budget for every traveller (AR-32). 0 = not set yet. */
+  // the same for everyone; 0 = not set
   budgetPerPerson: number;
-  /**
-   * budget - fixed: what each traveller may actually spend, on food, activities, souvenirs and
-   * the rest. Transport and accommodation are fixed, so they are not part of it. Null without a budget.
-   */
+  // budget - fixed: what travellers actually spend; null without a budget
   flexiblePerPerson: number | null;
-  /** flexible - planned spending: room left that nothing is planned for yet. Null without a budget. */
+  // flexible - planned spending: room nothing is planned for yet
   unplannedPerPerson: number | null;
-  /** True when the plan grew after the budget was set: the budget should be raised (AR-35). */
+  // the plan grew past the budget after it was set (ar-35)
   budgetBelowPlan: boolean;
 }
+
+/** at least one night: check-out after check-in */
+function assertStayDates(checkIn: string, checkOut: string): void {
+  if (checkOut <= checkIn) {
+    throw new BadRequestException(['checkOut must be after checkIn']);
+  }
+}
+
+/** a time needs a day, an end needs a start, and the end comes after the start */
+function assertSchedule(item: {
+  date?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+}): void {
+  if (item.startTime && !item.date) {
+    throw new BadRequestException(['Pick a day before a time']);
+  }
+  if (item.endTime && !item.startTime) {
+    throw new BadRequestException(['endTime needs a startTime']);
+  }
+  if (item.startTime && item.endTime && item.endTime <= item.startTime) {
+    throw new BadRequestException(['endTime must be after startTime']);
+  }
+}
+
+/** the stored value unless the patch sends a new one (null included) */
+const patched = <T>(next: T | undefined, stored: T): T =>
+  next !== undefined ? next : stored;
 
 @Injectable()
 export class PlanningService {
   constructor(
-    @InjectRepository(TransportPlan) private readonly transports: Repository<TransportPlan>,
+    @InjectRepository(TransportPlan)
+    private readonly transports: Repository<TransportPlan>,
     @InjectRepository(StayPlan) private readonly stays: Repository<StayPlan>,
-    @InjectRepository(SpendingPlan) private readonly spending: Repository<SpendingPlan>,
+    @InjectRepository(SpendingPlan)
+    private readonly spending: Repository<SpendingPlan>,
     @InjectRepository(Trip) private readonly trips: Repository<Trip>,
-    @InjectRepository(TripMember) private readonly members: Repository<TripMember>,
+    @InjectRepository(TripMember)
+    private readonly members: Repository<TripMember>,
   ) {}
 
+  /** the whole plan with per-person costs and the budget, from five parallel queries */
   async getPlan(tripId: string): Promise<TripPlan> {
     const [trip, transports, stays, spending, travellers] = await Promise.all([
       this.trips.findOneByOrFail({ id: tripId }),
@@ -69,7 +117,10 @@ export class PlanningService {
           createdAt: 'ASC',
         },
       }),
-      this.stays.find({ where: { tripId }, order: { checkIn: 'ASC', createdAt: 'ASC' } }),
+      this.stays.find({
+        where: { tripId },
+        order: { checkIn: 'ASC', createdAt: 'ASC' },
+      }),
       this.spending.find({
         where: { tripId },
         order: {
@@ -81,6 +132,7 @@ export class PlanningService {
       this.members.countBy({ tripId }),
     ]);
 
+    // per-person cost of every row
     const transportViews = transports.map((leg) =>
       Object.assign(leg, { perPerson: pricePerPerson(leg, travellers) }),
     );
@@ -91,17 +143,23 @@ export class PlanningService {
         perPerson: stayPerPerson(stay, travellers),
       }),
     );
-
     const spendingViews = spending.map((item) =>
       Object.assign(item, { perPerson: pricePerPerson(item, travellers) }),
     );
 
-    const transport = transportViews.reduce((sum, leg) => sum + leg.perPerson, 0);
-    const accommodation = stayViews.reduce((sum, stay) => sum + stay.perPerson, 0);
+    // fixed = transport + accommodation
+    const transport = transportViews.reduce((sum, l) => sum + l.perPerson, 0);
+    const accommodation = stayViews.reduce((sum, s) => sum + s.perPerson, 0);
     const fixed = transport + accommodation;
-    const byCategory = Object.fromEntries(SPENDING_CATEGORIES.map((c) => [c, 0])) as Record<SpendingCategory, number>;
-    for (const item of spendingViews) byCategory[item.category] += item.perPerson;
-    const planned = SPENDING_CATEGORIES.reduce((sum, c) => sum + byCategory[c], 0);
+
+    // planned spending per category
+    const byCategory = Object.fromEntries(
+      SPENDING_CATEGORIES.map((c) => [c, 0]),
+    ) as Record<SpendingCategory, number>;
+    for (const item of spendingViews)
+      byCategory[item.category] += item.perPerson;
+    const planned = SPENDING_CATEGORIES.reduce((s, c) => s + byCategory[c], 0);
+
     const budget = trip.budgetPerPerson;
     const flexible = budget > 0 ? budget - fixed : null;
 
@@ -120,81 +178,96 @@ export class PlanningService {
     };
   }
 
-  // Plan changes are always saved, even past the budget: the plan stays honest and
-  // budgetBelowFixed tells the owner to raise the budget.
+  // plan changes are saved even past the budget; budgetBelowPlan flags it
 
-  async addTransport(tripId: string, dto: CreateTransportDto): Promise<TripPlan> {
+  /** adds a transport leg */
+  async addTransport(
+    tripId: string,
+    dto: CreateTransportDto,
+  ): Promise<TripPlan> {
     await this.transports.save(this.transports.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
 
-  async updateTransport(tripId: string, id: string, dto: UpdateTransportDto): Promise<TripPlan> {
-    const leg = await this.transports.findOneBy({ id, tripId });
-    if (!leg) throw new NotFoundException('Transport not found');
-    await this.transports.update(leg.id, dto);
+  /** changes a transport leg */
+  async updateTransport(
+    tripId: string,
+    id: string,
+    dto: UpdateTransportDto,
+  ): Promise<TripPlan> {
+    const leg = await this.findOr404(this.transports, tripId, id, 'Transport');
+    await this.patch(this.transports, leg.id, dto);
     return this.getPlan(tripId);
   }
 
+  /** removes a transport leg */
   async removeTransport(tripId: string, id: string): Promise<TripPlan> {
-    const leg = await this.transports.findOneBy({ id, tripId });
-    if (!leg) throw new NotFoundException('Transport not found');
+    const leg = await this.findOr404(this.transports, tripId, id, 'Transport');
     await this.transports.delete(leg.id);
     return this.getPlan(tripId);
   }
 
+  /** adds a place to stay */
   async addStay(tripId: string, dto: CreateStayDto): Promise<TripPlan> {
     assertStayDates(dto.checkIn, dto.checkOut);
     await this.stays.save(this.stays.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
 
-  async updateStay(tripId: string, id: string, dto: UpdateStayDto): Promise<TripPlan> {
-    const stay = await this.stays.findOneBy({ id, tripId });
-    if (!stay) throw new NotFoundException('Accommodation not found');
-    // Check the dates as they will be after the update.
-    assertStayDates(dto.checkIn ?? stay.checkIn, dto.checkOut ?? stay.checkOut);
-    await this.stays.update(stay.id, dto);
+  /** changes a stay; dates are checked as they will be after the change */
+  async updateStay(
+    tripId: string,
+    id: string,
+    dto: UpdateStayDto,
+  ): Promise<TripPlan> {
+    const stay = await this.findOr404(this.stays, tripId, id, 'Accommodation');
+    assertStayDates(
+      patched(dto.checkIn, stay.checkIn),
+      patched(dto.checkOut, stay.checkOut),
+    );
+    await this.patch(this.stays, stay.id, dto);
     return this.getPlan(tripId);
   }
 
+  /** removes a stay */
   async removeStay(tripId: string, id: string): Promise<TripPlan> {
-    const stay = await this.stays.findOneBy({ id, tripId });
-    if (!stay) throw new NotFoundException('Accommodation not found');
+    const stay = await this.findOr404(this.stays, tripId, id, 'Accommodation');
     await this.stays.delete(stay.id);
     return this.getPlan(tripId);
   }
 
+  /** adds planned spending (with a day it is on the itinerary) */
   async addSpending(tripId: string, dto: CreateSpendingDto): Promise<TripPlan> {
     assertSchedule(dto);
     await this.spending.save(this.spending.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
 
-  async updateSpending(tripId: string, id: string, dto: UpdateSpendingDto): Promise<TripPlan> {
-    const item = await this.spending.findOneBy({ id, tripId });
-    if (!item) throw new NotFoundException('Plan item not found');
-    // Check the day and times as they will be after the update. Not a spread: the DTO carries
-    // every field, undefined when not sent, which would hide the stored value.
+  /** changes planned spending; day and times are checked as they will be after the change */
+  async updateSpending(
+    tripId: string,
+    id: string,
+    dto: UpdateSpendingDto,
+  ): Promise<TripPlan> {
+    const item = await this.findOr404(this.spending, tripId, id, 'Plan item');
+    // per field, not a spread: unsent dto fields are undefined and would hide stored values
     assertSchedule({
-      date: dto.date !== undefined ? dto.date : item.date,
-      startTime: dto.startTime !== undefined ? dto.startTime : item.startTime,
-      endTime: dto.endTime !== undefined ? dto.endTime : item.endTime,
+      date: patched(dto.date, item.date),
+      startTime: patched(dto.startTime, item.startTime),
+      endTime: patched(dto.endTime, item.endTime),
     });
-    await this.spending.update(item.id, dto);
+    await this.patch(this.spending, item.id, dto);
     return this.getPlan(tripId);
   }
 
+  /** removes planned spending */
   async removeSpending(tripId: string, id: string): Promise<TripPlan> {
-    const item = await this.spending.findOneBy({ id, tripId });
-    if (!item) throw new NotFoundException('Plan item not found');
+    const item = await this.findOr404(this.spending, tripId, id, 'Plan item');
     await this.spending.delete(item.id);
     return this.getPlan(tripId);
   }
 
-  /**
-   * Sets one budget for every traveller. It must cover the whole plan per person. Transport and
-   * accommodation are fixed; what is left after them is the part travellers actually spend.
-   */
+  /** sets one budget for everyone; it must cover the whole plan per person */
   async setBudget(tripId: string, dto: SetBudgetDto): Promise<TripPlan> {
     const plan = await this.getPlan(tripId);
     if (dto.budgetPerPerson < plan.plannedPerPerson) {
@@ -205,20 +278,26 @@ export class PlanningService {
     await this.trips.update(tripId, { budgetPerPerson: dto.budgetPerPerson });
     return this.getPlan(tripId);
   }
-}
 
-/** At least one night: check-out must be after check-in. */
-function assertStayDates(checkIn: string, checkOut: string): void {
-  if (checkOut <= checkIn) {
-    throw new BadRequestException(['checkOut must be after checkIn']);
+  // a plan row of this trip, or 404
+  private async findOr404<T extends { id: string; tripId: string }>(
+    repo: Repository<T>,
+    tripId: string,
+    id: string,
+    what: string,
+  ): Promise<T> {
+    const row = await repo.findOne({ where: { id, tripId } as never });
+    if (!row) throw new NotFoundException(`${what} not found`);
+    return row;
   }
-}
 
-/** A time needs a day, an end time needs a start time, and the end comes after the start. */
-function assertSchedule(item: { date?: string | null; startTime?: string | null; endTime?: string | null }): void {
-  if (item.startTime && !item.date) throw new BadRequestException(['Pick a day before a time']);
-  if (item.endTime && !item.startTime) throw new BadRequestException(['endTime needs a startTime']);
-  if (item.startTime && item.endTime && item.endTime <= item.startTime) {
-    throw new BadRequestException(['endTime must be after startTime']);
+  // updates only the fields that were sent; an empty patch is a no-op
+  private async patch<T extends object>(
+    repo: Repository<T>,
+    id: string,
+    dto: object,
+  ): Promise<void> {
+    const changes = definedOnly(dto);
+    if (Object.keys(changes).length) await repo.update(id, changes);
   }
 }
