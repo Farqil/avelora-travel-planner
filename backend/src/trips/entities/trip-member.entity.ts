@@ -1,5 +1,6 @@
 import { Expose } from 'class-transformer';
 import {
+  AfterLoad,
   Column,
   CreateDateColumn,
   Entity,
@@ -63,6 +64,12 @@ export class TripMember {
 
   @CreateDateColumn()
   joinedAt: Date;
+
+  // a member with an account always shows the account's current name
+  @AfterLoad()
+  useAccountName(): void {
+    if (this.user) this.displayName = this.user.name;
+  }
 
   // true for a guest; @Expose sends this getter in json
   @Expose()

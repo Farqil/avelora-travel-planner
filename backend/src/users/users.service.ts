@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { deleteUpload } from '../common/upload/upload.options';
@@ -8,10 +8,18 @@ import { User } from './entities/user.entity';
 
 // reads and updates user accounts
 @Injectable()
-export class UsersService {
+export class UsersService implements OnModuleInit {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
+
+  // on start, fixes trip names saved before names followed the profile
+  async onModuleInit(): Promise<void> {
+    await this.users.query(
+      `UPDATE trip_members m SET "displayName" = u.name FROM users u
+       WHERE m."userId" = u.id AND m."displayName" <> u.name`,
+    );
+  }
 
   // one user, or 404
   async findById(id: string): Promise<User> {
