@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
+import { ActivityForm } from '../components/ActivityForm';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Field, SelectField, TextAreaField } from '../components/Field';
 import { PlaceInput } from '../components/PlaceInput';
+import { PlanForm } from '../components/PlanForm';
 import { TripPage } from '../components/TripPage';
 import { api } from '../lib/api';
-import { CATEGORY_LABEL, formatDate, PRICE_LABEL, rupiah, TRANSPORT_MODE_LABEL } from '../lib/format';
+import { CATEGORY_LABEL, cityOf, formatDate, formatTimeRange, PRICE_LABEL, rupiah, TRANSPORT_MODE_LABEL } from '../lib/format';
 import { SPENDING_CATEGORIES, TRANSPORT_MODES } from '../lib/types';
 import type {
   PriceSource,
   Pricing,
-  SpendingCategory,
   SpendingPlan,
   StayPlan,
   TransportMode,
@@ -23,12 +24,10 @@ import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
 const MODE_OPTIONS = TRANSPORT_MODES.map((m) => ({ value: m, label: TRANSPORT_MODE_LABEL[m] }));
-const SPENDING_OPTIONS = SPENDING_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
 /** "" → null, so clearing an optional field clears it in the API too. */
 const orNull = (value: string) => value.trim() || null;
-/** "Mataram, West Nusa Tenggara, Indonesia" → "Mataram", to keep list titles short. */
-const city = (label: string) => label.split(',')[0]!.trim();
+const city = cityOf;
 /** "Mataram, West Nusa Tenggara, Indonesia" → "Indonesia"; null for typed text without a comma. */
 const country = (label: string) => (label.includes(',') ? label.split(',').at(-1)!.trim() : null);
 
@@ -463,7 +462,9 @@ function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
       <ErrorAlert error={action.error} />
       {plan.spending.length === 0 ? (
         <p className="muted">
-          {canEdit ? 'Meals, tours, entrance tickets, souvenirs, SIM cards… add what you expect to spend.' : 'Nothing planned yet.'}
+          {canEdit
+            ? 'Meals, tours, entrance tickets, souvenirs, SIM cards… add what you expect to spend. Give it a day to put it on the itinerary.'
+            : 'Nothing planned yet.'}
         </p>
       ) : (
         <ul className="member-list">
@@ -471,7 +472,12 @@ function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
             <PlanRow
               key={item.id}
               title={item.title}
-              details={[CATEGORY_LABEL[item.category], item.date && formatDate(item.date)]}
+              details={[
+                CATEGORY_LABEL[item.category],
+                item.date &&
+                  `${formatDate(item.date)}${item.startTime ? `, ${formatTimeRange(item.startTime, item.endTime)}` : ''}`,
+                item.place,
+              ]}
               notes={item.notes}
               price={rupiah(item.price)}
               priceNote={item.pricing === 'PER_PERSON' ? 'per person' : `for the group · ${rupiah(item.perPerson)} each`}
@@ -484,7 +490,7 @@ function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
         </ul>
       )}
       {canEdit && (
-        <SpendingForm
+        <ActivityForm
           key={editing?.id ?? `new-${saved}`}
           tripId={tripId}
           item={editing}
@@ -497,87 +503,6 @@ function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
         />
       )}
     </section>
-  );
-}
-
-function SpendingForm({
-  tripId,
-  item,
-  onSaved,
-  onCancel,
-}: {
-  tripId: string;
-  item: SpendingPlan | null;
-  onSaved: (plan: TripPlan) => void;
-  onCancel: () => void;
-}) {
-  const [category, setCategory] = useState<SpendingCategory>(item?.category ?? 'FOOD');
-  const [title, setTitle] = useState(item?.title ?? '');
-  const [date, setDate] = useState(item?.date ?? '');
-  const [price, setPrice] = useState(item ? String(item.price) : '');
-  const [pricing, setPricing] = useState<Pricing>(item?.pricing ?? 'PER_PERSON');
-  const [notes, setNotes] = useState(item?.notes ?? '');
-  const action = useAction();
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    const body = { category, title, date: orNull(date), price: Number(price), pricing, notes: orNull(notes) };
-    await action.run(async () => {
-      const plan = item
-        ? await api<TripPlan>(`/trips/${tripId}/plan/spending/${item.id}`, { method: 'PATCH', body })
-        : await api<TripPlan>(`/trips/${tripId}/plan/spending`, { method: 'POST', body });
-      onSaved(plan);
-    });
-  }
-
-  return (
-    <PlanForm
-      title={item ? 'Edit plan' : 'Add food, activity or more'}
-      error={action.error}
-      busy={action.busy}
-      editing={Boolean(item)}
-      submitLabel="Add to plan"
-      onSubmit={handleSubmit}
-      onCancel={onCancel}
-    >
-      <SelectField
-        label="Category"
-        value={category}
-        onChange={(e) => setCategory(e.target.value as SpendingCategory)}
-        options={SPENDING_OPTIONS}
-      />
-      <Field label="What" required maxLength={120} placeholder="Seafood dinner in Jimbaran" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <Field label="Day (optional)" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      <Field
-        label="Estimated price (Rp)"
-        type="number"
-        required
-        min={0}
-        step={1}
-        placeholder="150000"
-        value={price}
-        onChange={(e) => setPrice(e.target.value)}
-      />
-      <SelectField
-        label="Price is"
-        value={pricing}
-        onChange={(e) => setPricing(e.target.value as Pricing)}
-        options={[
-          { value: 'PER_PERSON', label: 'Per person (a meal, a ticket)' },
-          { value: 'PER_GROUP', label: 'For the group (a boat), split equally' },
-        ]}
-      />
-      <div className="full">
-        <TextAreaField
-          label="Notes (optional)"
-          rows={2}
-          maxLength={1000}
-          placeholder="Place, opening hours, what to bring…"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </div>
-    </PlanForm>
   );
 }
 
@@ -659,49 +584,6 @@ function priceSourceTitle(source: PriceSource): string {
   return [source.provider, fetched].filter(Boolean).join(', ');
 }
 
-function PlanForm({
-  title,
-  error,
-  busy,
-  editing,
-  submitLabel,
-  onSubmit,
-  onCancel,
-  children,
-}: {
-  title: string;
-  error: unknown;
-  busy: boolean;
-  editing: boolean;
-  submitLabel: string;
-  onSubmit: (event: FormEvent) => void;
-  onCancel: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="card card-stone" style={{ marginTop: 16 }}>
-      <p className="eyebrow">{title}</p>
-      <form className="form-grid" style={{ gap: 12 }} onSubmit={onSubmit}>
-        {Boolean(error) && (
-          <div className="full">
-            <ErrorAlert error={error} />
-          </div>
-        )}
-        {children}
-        <div className="full row">
-          <button className="btn" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : editing ? 'Save changes' : submitLabel}
-          </button>
-          {editing && (
-            <button className="btn btn-ghost" type="button" onClick={onCancel}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-    </div>
-  );
-}
 
 /** The plan per person by category (AR-33, AR-34), and what the budget leaves to spend. */
 function CostCard({ plan }: { plan: TripPlan }) {

@@ -27,6 +27,19 @@ export function formatDate(value: string): string {
   return dayMonthYear.format(toDate(value));
 }
 
+const weekdayDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+/** "Sat 16 Jan 2027": for itinerary day headings. */
+export function formatDay(value: string): string {
+  return weekdayDate.format(toDate(value)).replace(',', '');
+}
+
+/** "09:00–12:00", "19:00", or "Anytime". */
+export function formatTimeRange(start: string | null, end: string | null): string {
+  if (!start) return 'Anytime';
+  return end ? `${start}–${end}` : start;
+}
+
 /** "24 – 28 Dec 2026", "28 Dec 2026 – 3 Jan 2027", or "From 24 Dec 2026". */
 export function formatDateRange(start: string | null, end: string | null): string | null {
   if (!start && !end) return null;
@@ -94,4 +107,9 @@ export const PRICE_LABEL: Record<PriceLabel, string> = {
 export function today(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "Mataram, West Nusa Tenggara, Indonesia" → "Mataram", to keep titles short. */
+export function cityOf(label: string): string {
+  return label.split(',')[0]!.trim();
 }

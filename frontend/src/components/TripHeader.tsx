@@ -4,10 +4,10 @@ import type { TripDetail } from '../lib/types';
 import { StatusBadge } from './StatusBadge';
 import { TripCover } from './TripCover';
 
-/** Trip workspace sections from the requirements. Those without a path come in later phases. */
+/** Trip workspace sections from the requirements. */
 const TABS = [
   { label: 'Overview', path: '' },
-  { label: 'Itinerary' },
+  { label: 'Itinerary', path: '/itinerary' },
   { label: 'Planning', path: '/planning' },
   { label: 'Budget', path: '/budget' },
   { label: 'Expenses', path: '/expenses' },
@@ -36,17 +36,11 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
       </section>
 
       <nav className="tabs" aria-label="Trip sections">
-        {TABS.map((tab) =>
-          tab.path !== undefined ? (
-            <NavLink key={tab.label} to={`/trips/${trip.id}${tab.path}`} end>
-              {tab.label}
-            </NavLink>
-          ) : (
-            <span key={tab.label} title="Coming in a later phase">
-              {tab.label}
-            </span>
-          ),
-        )}
+        {TABS.map((tab) => (
+          <NavLink key={tab.label} to={`/trips/${trip.id}${tab.path}`} end>
+            {tab.label}
+          </NavLink>
+        ))}
       </nav>
     </>
   );

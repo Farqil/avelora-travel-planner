@@ -211,6 +211,10 @@ export interface SpendingPlan {
   category: SpendingCategory;
   title: string;
   date: string | null;
+  /** 'HH:MM', only with a date. */
+  startTime: string | null;
+  endTime: string | null;
+  place: string | null;
   notes: string | null;
   price: number;
   pricing: Pricing;
@@ -246,4 +250,39 @@ export interface Place {
   label: string;
   latitude: number | null;
   longitude: number | null;
+}
+
+/** One line of a day on the itinerary. Edit it at its source: the transport leg, stay or activity. */
+export interface ItineraryEntry {
+  kind: 'transport' | 'check-in' | 'check-out' | 'activity';
+  sourceId: string;
+  startTime: string | null;
+  endTime: string | null;
+  title: string;
+  mode: TransportMode | null;
+  category: ExpenseCategory;
+  place: string | null;
+  detail: string | null;
+  notes: string | null;
+  perPerson: number;
+  overlaps: boolean;
+}
+
+export interface ItineraryDay {
+  date: string;
+  /** Null for a day outside the trip's dates. */
+  dayNumber: number | null;
+  outsideTrip: boolean;
+  entries: ItineraryEntry[];
+  stayTonight: { sourceId: string; name: string; location: string | null } | null;
+  spendingPerPerson: number;
+}
+
+/** GET /trips/:tripId/itinerary */
+export interface Itinerary {
+  trip: { id: string; title: string; destination: string | null; startDate: string | null; endDate: string | null };
+  travellers: number;
+  days: ItineraryDay[];
+  unscheduled: ItineraryEntry[];
+  spendingPerPerson: number;
 }

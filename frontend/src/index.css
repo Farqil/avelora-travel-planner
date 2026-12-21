@@ -1315,3 +1315,252 @@ img {
   background: none;
 }
 
+/* An add/edit form inside a plan list card. */
+.card .plan-form {
+  margin-top: 16px;
+}
+
+/* Fields with a hint under them must not push their neighbour down. */
+.plan-form .form-grid {
+  align-items: start;
+}
+
+/* ---------- Itinerary ---------- */
+.itinerary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.itinerary-bar .stats {
+  flex: 1 1 420px;
+}
+
+.day-card.day-outside {
+  border-style: dashed;
+}
+
+.day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.day-head h3 {
+  margin: 2px 0 0;
+}
+
+.day-empty {
+  margin: 14px 0 0;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline .entry {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.timeline .entry:last-child {
+  border-bottom: 0;
+}
+
+.timeline .time {
+  padding-top: 15px;
+  color: var(--heading);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.timeline .time.anytime {
+  color: var(--graphite);
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.timeline .what {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 2px solid var(--brass-light);
+}
+
+.timeline .entry-transport .what,
+.timeline .entry-check-in .what,
+.timeline .entry-check-out .what {
+  border-left-color: var(--navy);
+}
+
+.timeline .what strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.timeline .entry-kind {
+  color: var(--brass-dark);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.timeline .entry-notes {
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+
+.timeline .entry-warning {
+  color: var(--brick);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.timeline .entry-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  text-align: right;
+}
+
+.timeline .entry-source {
+  font-size: 0.82rem;
+}
+
+.day-foot {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .timeline .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .timeline .time {
+    padding-top: 0;
+  }
+
+  .timeline .entry-side {
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+/* ---------- Printable itinerary ---------- */
+.print-doc {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  background: var(--paper);
+}
+
+.print-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.print-header {
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--navy);
+}
+
+.print-header h1 {
+  margin: 4px 0;
+}
+
+.print-header p {
+  margin: 2px 0;
+}
+
+.print-day {
+  margin-top: 24px;
+  break-inside: avoid;
+}
+
+.print-day h2 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.print-table td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+
+.print-table .print-time {
+  width: 96px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.print-table .num {
+  width: 120px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.print-notes {
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+
+.print-day-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.print-footer {
+  margin-top: 32px;
+  font-size: 0.82rem;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-doc {
+    max-width: none;
+    padding: 0;
+    background: #fff;
+  }
+}
+

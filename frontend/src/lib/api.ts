@@ -84,6 +84,22 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   return parse<T>(res);
 }
 
+/** Downloads a file from the API (e.g. the .ics calendar), with the same token refresh as api(). */
+export async function apiDownload(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+  let res = await send(path, {});
+  if (res.status === 401) {
+    const session = await refreshSession();
+    if (!session) {
+      onSessionExpired();
+      throw await toApiError(res);
+    }
+    res = await send(path, {});
+  }
+  if (!res.ok) throw await toApiError(res);
+  const fileName = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? null;
+  return { blob: await res.blob(), fileName };
+}
+
 function send(path: string, { method = 'GET', body, form }: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;

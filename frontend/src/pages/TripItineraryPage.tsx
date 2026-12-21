@@ -1,0 +1,286 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { ActivityForm } from '../components/ActivityForm';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { TripPage } from '../components/TripPage';
+import { api, apiDownload } from '../lib/api';
+import { CATEGORY_LABEL, formatDay, rupiah } from '../lib/format';
+import { entryKind, entryLine, entryTime, entryTitle } from '../lib/itinerary';
+import type { Itinerary, ItineraryDay, ItineraryEntry, SpendingPlan, TripDetail, TripMember, TripPlan } from '../lib/types';
+import { useAction } from '../lib/useAction';
+import { useApi } from '../lib/useApi';
+
+const FORM_ID = 'activity-form';
+
+/**
+ * Itinerary tab (AR-27 to AR-31): the trip day by day. Flights and stays come from Planning;
+ * activities are added here or on Planning (they are the same planned spending), with a day,
+ * a time, a place and an estimated cost. Owners and editors change it; everyone can read,
+ * print it as a PDF or add it to their calendar.
+ */
+export function TripItineraryPage() {
+  return <TripPage>{(trip, me) => <ItineraryBody trip={trip} me={me} />}</TripPage>;
+}
+
+function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
+  const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
+  const plan = useApi<TripPlan>(`/trips/${trip.id}/plan`);
+  const canEdit = me.role !== 'VIEWER';
+  const [editing, setEditing] = useState<SpendingPlan | null>(null);
+  const [newDate, setNewDate] = useState('');
+  // A new key after each save or "Add" press gives a fresh form.
+  const [formVersion, setFormVersion] = useState(0);
+  const action = useAction();
+  const download = useAction();
+
+  const error = itinerary.error ?? plan.error;
+  if (error) return <ErrorAlert error={error} />;
+  if (!itinerary.data || !plan.data) return <p className="muted">Loading…</p>;
+  const { days, unscheduled } = itinerary.data;
+  const spending = plan.data.spending;
+  const activityCount = spending.length;
+
+  function showForm() {
+    requestAnimationFrame(() => document.getElementById(FORM_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+  function startAdd(date: string) {
+    setEditing(null);
+    setNewDate(date);
+    setFormVersion((v) => v + 1);
+    showForm();
+  }
+  function startEdit(sourceId: string) {
+    setEditing(spending.find((item) => item.id === sourceId) ?? null);
+    showForm();
+  }
+  function saved(next: TripPlan) {
+    plan.setData(next);
+    itinerary.reload();
+    setEditing(null);
+    setNewDate('');
+    setFormVersion((v) => v + 1);
+  }
+  async function remove(entry: ItineraryEntry) {
+    if (!window.confirm(`Remove "${entry.title}" from the plan?`)) return;
+    await action.run(async () => {
+      saved(await api<TripPlan>(`/trips/${trip.id}/plan/spending/${entry.sourceId}`, { method: 'DELETE' }));
+    });
+  }
+  async function downloadCalendar() {
+    await download.run(async () => {
+      const { blob, fileName } = await apiDownload(`/trips/${trip.id}/itinerary/calendar`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName ?? 'itinerary.ics';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  return (
+    <div className="stack-lg">
+      <div className="itinerary-bar">
+        <div className="stats">
+          <Stat value={String(days.filter((d) => !d.outsideTrip).length)} label="Days" />
+          <Stat value={String(activityCount)} label="Activities & meals" />
+          <Stat value={rupiah(itinerary.data.spendingPerPerson)} label="Planned spending / person" />
+        </div>
+        <div className="row">
+          <button className="btn btn-ghost" type="button" disabled={download.busy} onClick={downloadCalendar}>
+            {download.busy ? 'Preparing…' : 'Add to calendar (.ics)'}
+          </button>
+          <Link className="btn" to={`/trips/${trip.id}/itinerary/print`}>
+            Print / Save as PDF
+          </Link>
+        </div>
+      </div>
+      <ErrorAlert error={download.error ?? action.error} />
+
+      {(!trip.startDate || !trip.endDate) && (
+        <div className="alert">
+          Set the trip's start and end dates to get every day on the schedule, even the empty ones.{' '}
+          {me.role === 'OWNER' || me.role === 'EDITOR' ? <Link to={`/trips/${trip.id}/edit`}>Edit the trip</Link> : null}
+        </div>
+      )}
+
+      <div className="workspace">
+        <div className="stack">
+          {days.length === 0 ? (
+            <div className="empty">
+              <span className="arch" aria-hidden="true" />
+              <h3>No days yet</h3>
+              <p className="muted">Set the trip dates, or give a planned activity a day, to start the itinerary.</p>
+            </div>
+          ) : (
+            days.map((day) => (
+              <DayCard
+                key={day.date}
+                tripId={trip.id}
+                day={day}
+                canEdit={canEdit}
+                busy={action.busy}
+                onAdd={startAdd}
+                onEdit={startEdit}
+                onRemove={remove}
+              />
+            ))
+          )}
+        </div>
+
+        <div className="stack">
+          {canEdit ? (
+            <ActivityForm
+              key={editing?.id ?? `new-${formVersion}`}
+              id={FORM_ID}
+              tripId={trip.id}
+              item={editing}
+              defaultDate={newDate}
+              title={editing ? 'Edit activity' : newDate ? `Add to ${formatDay(newDate)}` : 'Add an activity'}
+              submitLabel="Add to itinerary"
+              onSaved={saved}
+              onCancel={() => setEditing(null)}
+            />
+          ) : (
+            <section className="card">
+              <p className="muted">The owner and editors build the itinerary. You can print it or add it to your calendar.</p>
+            </section>
+          )}
+          {unscheduled.length > 0 && (
+            <section className="card">
+              <div className="card-title">
+                <h3>Not scheduled yet</h3>
+              </div>
+              <p className="muted" style={{ fontSize: '0.9rem' }}>
+                Planned without a day. {canEdit ? 'Edit one and pick a day to put it on the schedule.' : ''}
+              </p>
+              <ul className="member-list">
+                {unscheduled.map((entry) => (
+                  <li key={entry.sourceId}>
+                    <span className="who">
+                      <strong>{entry.title}</strong>
+                      <span className="muted">
+                        {CATEGORY_LABEL[entry.category]}
+                        {entry.perPerson > 0 && ` · ${rupiah(entry.perPerson)} / person`}
+                      </span>
+                    </span>
+                    {canEdit && (
+                      <button className="btn btn-ghost btn-small" type="button" onClick={() => startEdit(entry.sourceId)}>
+                        Schedule
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="card card-open">
+            <p className="muted" style={{ fontSize: '0.9rem' }}>
+              Flights, other transport and check-ins come from the{' '}
+              <Link to={`/trips/${trip.id}/planning`}>Planning</Link> tab. Activities here are part of the plan too,
+              so their cost counts toward the budget per person.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="stat">
+      <span className="value" style={{ fontSize: '1.35rem' }}>
+        {value}
+      </span>
+      <span className="label">{label}</span>
+    </div>
+  );
+}
+
+function DayCard({
+  tripId,
+  day,
+  canEdit,
+  busy,
+  onAdd,
+  onEdit,
+  onRemove,
+}: {
+  tripId: string;
+  day: ItineraryDay;
+  canEdit: boolean;
+  busy: boolean;
+  onAdd: (date: string) => void;
+  onEdit: (sourceId: string) => void;
+  onRemove: (entry: ItineraryEntry) => void;
+}) {
+  return (
+    <section className={`card day-card${day.outsideTrip ? ' day-outside' : ''}`} aria-label={formatDay(day.date)}>
+      <div className="day-head">
+        <div>
+          <p className="eyebrow">{day.dayNumber ? `Day ${day.dayNumber}` : 'Outside the trip dates'}</p>
+          <h3>{formatDay(day.date)}</h3>
+        </div>
+        <div className="row" style={{ gap: 10 }}>
+          {day.spendingPerPerson > 0 && <span className="muted amount">{rupiah(day.spendingPerPerson)} / person</span>}
+          {canEdit && (
+            <button className="btn btn-ghost btn-small" type="button" onClick={() => onAdd(day.date)}>
+              + Add
+            </button>
+          )}
+        </div>
+      </div>
+
+      {day.entries.length === 0 ? (
+        <p className="muted day-empty">Nothing planned yet{canEdit ? '. Add an activity, a meal or some free time.' : '.'}</p>
+      ) : (
+        <ol className="timeline">
+          {day.entries.map((entry) => (
+            <li key={`${entry.kind}-${entry.sourceId}`} className={`entry entry-${entry.kind}`}>
+              <span className={entry.startTime ? 'time' : 'time anytime'}>{entryTime(entry)}</span>
+              <div className="what">
+                <span className="entry-kind">{entryKind(entry)}</span>
+                <strong>{entryTitle(entry)}</strong>
+                {entryLine(entry) && <span className="muted">{entryLine(entry)}</span>}
+                {entry.notes && <span className="muted entry-notes">{entry.notes}</span>}
+                {entry.overlaps && <span className="entry-warning">Overlaps another plan on this day</span>}
+              </div>
+              <div className="entry-side">
+                {entry.perPerson > 0 && (
+                  <span className="amount">
+                    {rupiah(entry.perPerson)}
+                    <small className="muted"> / person{entry.kind === 'transport' ? ', fixed' : ''}</small>
+                  </span>
+                )}
+                {entry.kind === 'activity' ? (
+                  canEdit && (
+                    <span className="row" style={{ gap: 6 }}>
+                      <button className="btn btn-ghost btn-small" type="button" onClick={() => onEdit(entry.sourceId)}>
+                        Edit
+                      </button>
+                      <button className="btn btn-ghost btn-small" type="button" disabled={busy} onClick={() => onRemove(entry)}>
+                        Remove
+                      </button>
+                    </span>
+                  )
+                ) : (
+                  <Link className="entry-source" to={`/trips/${tripId}/planning`}>
+                    From Planning
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {day.stayTonight && (
+        <p className="day-foot">
+          <span className="muted">Tonight</span> {day.stayTonight.name}
+          {day.stayTonight.location && <span className="muted"> · {day.stayTonight.location}</span>}
+        </p>
+      )}
+    </section>
+  );
+}
