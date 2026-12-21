@@ -6,7 +6,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { Field } from '../components/Field';
 import { validateEmail } from '../lib/validation';
 
-/** email and password login; goes back to the page that sent the user here */
+// email and password login; goes back to the page that sent the user here
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();

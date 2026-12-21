@@ -4,7 +4,7 @@ import type { TripListItem } from '../lib/types';
 import { StatusBadge } from './StatusBadge';
 import { TripCover } from './TripCover';
 
-/** a trip in the grid: cover, status, dates and members */
+// a trip in the grid: cover, status, dates and members
 export function TripCard({ trip }: { trip: TripListItem }) {
   const dates = formatDateRange(trip.startDate, trip.endDate);
   // both ends: city names only ("Surabaya → Lombok"); one end: shown in full

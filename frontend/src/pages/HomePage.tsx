@@ -1,3 +1,4 @@
+import { ArrowRight, CircleCheck, Compass, Luggage, Plane, Plus, Sparkles, Sunrise } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { Arches } from '../components/Arches';
@@ -8,7 +9,10 @@ import { TRIP_STATUSES } from '../lib/types';
 import type { Paginated, TripListItem, TripStats } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
-/** home (ar-06): greeting, trip counts per status and the next trips. */
+// an icon per trip status for the stat cards
+const STATUS_ICON = { DRAFT: Sparkles, PLANNING: Compass, UPCOMING: Plane, ONGOING: Sunrise, COMPLETED: CircleCheck };
+
+// home (ar-06): greeting, trip counts per status and the next trips.
 export function HomePage() {
   const { user } = useAuth();
   const stats = useApi<TripStats>('/trips/stats');
@@ -34,7 +38,7 @@ export function HomePage() {
         </p>
         <div className="row">
           <Link className="btn btn-light" to="/trips/new">
-            Plan a new trip
+            <Plus size={18} aria-hidden="true" /> Plan a new trip
           </Link>
           <Link className="btn btn-outline-light" to="/trips">
             View all trips
@@ -47,15 +51,24 @@ export function HomePage() {
         <ErrorAlert error={stats.error} />
         <div className="stats">
           <Link className="stat" to="/trips">
+            <span className="stat-icon" aria-hidden="true">
+              <Luggage size={18} />
+            </span>
             <span className="value">{stats.data?.total ?? '–'}</span>
             <span className="label">All trips</span>
           </Link>
-          {TRIP_STATUSES.map((status) => (
-            <Link key={status} className="stat" to={`/trips?status=${status}`}>
-              <span className="value">{stats.data?.[status] ?? '–'}</span>
-              <span className="label">{STATUS_LABEL[status]}</span>
-            </Link>
-          ))}
+          {TRIP_STATUSES.map((status) => {
+            const Icon = STATUS_ICON[status];
+            return (
+              <Link key={status} className="stat" to={`/trips?status=${status}`}>
+                <span className="stat-icon" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+                <span className="value">{stats.data?.[status] ?? '–'}</span>
+                <span className="label">{STATUS_LABEL[status]}</span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -65,7 +78,9 @@ export function HomePage() {
             <p className="eyebrow">{next.data?.data.length ? 'Coming up' : 'Recently created'}</p>
             <h2>{next.data?.data.length ? 'Your next journeys' : 'Your trips'}</h2>
           </div>
-          <Link to="/trips">See all →</Link>
+          <Link className="text-link" to="/trips">
+            See all <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
         {showcase && showcase.data.length > 0 ? (
           <div className="trip-grid">
@@ -76,11 +91,13 @@ export function HomePage() {
         ) : (
           !recent.loading && (
             <div className="empty">
-              <span className="arch" aria-hidden="true" />
+              <span className="empty-icon" aria-hidden="true">
+                <Luggage size={26} />
+              </span>
               <h3>No trips yet</h3>
               <p className="muted">Your first journey starts with a title. The rest can come later.</p>
               <Link className="btn" to="/trips/new">
-                Create a trip
+                <Plus size={18} aria-hidden="true" /> Create a trip
               </Link>
             </div>
           )
@@ -104,7 +121,7 @@ export function HomePage() {
   );
 }
 
-/** "good morning" etc. by the local hour */
+// "good morning" etc. by the local hour
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 11) return 'Good morning';

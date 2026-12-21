@@ -7,7 +7,7 @@ import { entryHeading, entryLine, entryTime } from '../lib/itinerary';
 import type { Itinerary } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
-/** the itinerary as a printable document (save as pdf from the print dialog) */
+// the itinerary as a printable document (save as pdf from the print dialog)
 export function TripItineraryPrintPage() {
   const { tripId } = useParams();
   const { data, error } = useApi<Itinerary>(`/trips/${tripId}/itinerary`);

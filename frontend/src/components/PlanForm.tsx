@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { ErrorAlert } from './ErrorAlert';
 
-/** the add/edit card used by every plan list: title, two-column fields, save and cancel. */
+// the add/edit card used by every plan list: title, two-column fields, save and cancel.
 export function PlanForm({
   id,
   title,
@@ -13,7 +13,7 @@ export function PlanForm({
   onCancel,
   children,
 }: {
-  /** for scrolling to the form from elsewhere on the page. */
+  // for scrolling to the form from elsewhere on the page.
   id?: string;
   title: string;
   error: unknown;

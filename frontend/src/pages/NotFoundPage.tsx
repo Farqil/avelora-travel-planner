@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-/** any unknown url */
+// any unknown url
 export function NotFoundPage() {
   return (
     <div className="center-screen">

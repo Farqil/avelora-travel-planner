@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Luggage, Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Field, SelectField } from '../components/Field';
@@ -11,7 +12,7 @@ import { useApi } from '../lib/useApi';
 
 const PAGE_SIZE = 9;
 
-/** my trips: search, filters, sort and pages, kept in the url */
+// my trips: search, filters, sort and pages, kept in the url
 export function TripsPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get('search') ?? '';
@@ -33,7 +34,7 @@ export function TripsPage() {
     searchTimer.current = window.setTimeout(() => update({ search: value.trim() }), 300);
   }
 
-  /** changes some filters; any filter change goes back to page 1. */
+  // changes some filters; any filter change goes back to page 1.
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -61,7 +62,7 @@ export function TripsPage() {
           <h1>Every journey, in one place</h1>
         </div>
         <Link className="btn" to="/trips/new">
-          New trip
+          <Plus size={18} aria-hidden="true" /> New trip
         </Link>
       </header>
 
@@ -105,7 +106,9 @@ export function TripsPage() {
 
       {data && data.data.length === 0 && (
         <div className="empty">
-          <span className="arch" aria-hidden="true" />
+          <span className="empty-icon" aria-hidden="true">
+              <Luggage size={26} />
+            </span>
           {filtered ? (
             <>
               <h3>No trips match these filters</h3>

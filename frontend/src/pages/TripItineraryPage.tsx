@@ -1,3 +1,4 @@
+import { CalendarPlus, CalendarRange, Moon, Plus, Printer, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ActivityForm } from '../components/ActivityForm';
@@ -5,20 +6,21 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { TripPage } from '../components/TripPage';
 import { api, apiDownload } from '../lib/api';
 import { CATEGORY_LABEL, formatDay, rupiah } from '../lib/format';
-import { entryKind, entryLine, entryTime, entryTitle } from '../lib/itinerary';
+import { entryIcon, entryKind, entryLine, entryTime, entryTitle } from '../lib/itinerary';
 import type { Itinerary, ItineraryDay, ItineraryEntry, SpendingPlan, TripDetail, TripMember, TripPlan } from '../lib/types';
+import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
 
 const FORM_ID = 'activity-form';
 
-/** itinerary tab: the trip day by day, printable and exportable to a calendar */
+// itinerary tab: the trip day by day, printable and exportable to a calendar
 export function TripItineraryPage() {
   return <TripPage>{(trip, me) => <ItineraryBody trip={trip} me={me} />}</TripPage>;
 }
 
-/** the itinerary once the trip is loaded */
+// the itinerary once the trip is loaded
 function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const plan = useApi<TripPlan>(`/trips/${trip.id}/plan`);
@@ -29,6 +31,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const [formVersion, setFormVersion] = useState(0);
   const action = useAction();
   const download = useAction();
+  const confirm = useConfirm();
 
   const error = itinerary.error ?? plan.error;
   if (error) return <ErrorAlert error={error} />;
@@ -63,10 +66,18 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   }
   // removes an activity from the plan
   async function remove(entry: ItineraryEntry) {
-    if (!window.confirm(`Remove "${entry.title}" from the plan?`)) return;
+    const sure = await confirm({
+      title: `Remove "${entry.title}"?`,
+      message: 'It leaves the itinerary and the plan.',
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!sure) return;
     await action.run(async () => {
       saved(await api<TripPlan>(`/trips/${trip.id}/plan/spending/${entry.sourceId}`, { method: 'DELETE' }));
-    });
+    },
+      'Removed from the itinerary',
+    );
   }
   // downloads the .ics file through a temporary link
   async function downloadCalendar() {
@@ -78,7 +89,9 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
       link.download = fileName ?? 'itinerary.ics';
       link.click();
       URL.revokeObjectURL(url);
-    });
+    },
+      'Calendar file downloaded',
+    );
   }
 
   return (
@@ -91,10 +104,11 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         </div>
         <div className="row">
           <button className="btn btn-ghost" type="button" disabled={download.busy} onClick={downloadCalendar}>
-            {download.busy ? 'Preparing…' : 'Add to calendar (.ics)'}
+            <CalendarPlus size={18} aria-hidden="true" />
+            {download.busy ? 'Preparing…' : 'Add to calendar'}
           </button>
           <Link className="btn" to={`/trips/${trip.id}/itinerary/print`}>
-            Print / Save as PDF
+            <Printer size={18} aria-hidden="true" /> Print / PDF
           </Link>
         </div>
       </div>
@@ -111,7 +125,9 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         <div className="stack">
           {days.length === 0 ? (
             <div className="empty">
-              <span className="arch" aria-hidden="true" />
+              <span className="empty-icon" aria-hidden="true">
+                <CalendarRange size={26} />
+              </span>
               <h3>No days yet</h3>
               <p className="muted">Set the trip dates, or give a planned activity a day, to start the itinerary.</p>
             </div>
@@ -190,7 +206,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
-/** one number in the stats row */
+// one number in the stats row
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="stat">
@@ -202,7 +218,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** one day: its timeline, spending and where the group sleeps */
+// one day: its timeline, spending and where the group sleeps
 function DayCard({
   tripId,
   day,
@@ -231,7 +247,7 @@ function DayCard({
           {day.spendingPerPerson > 0 && <span className="muted amount">{rupiah(day.spendingPerPerson)} / person</span>}
           {canEdit && (
             <button className="btn btn-ghost btn-small" type="button" onClick={() => onAdd(day.date)}>
-              + Add
+              <Plus size={16} aria-hidden="true" /> Add
             </button>
           )}
         </div>
@@ -241,15 +257,25 @@ function DayCard({
         <p className="muted day-empty">Nothing planned yet{canEdit ? '. Add an activity, a meal or some free time.' : '.'}</p>
       ) : (
         <ol className="timeline">
-          {day.entries.map((entry) => (
-            <li key={`${entry.kind}-${entry.sourceId}`} className={`entry entry-${entry.kind}`}>
+          {day.entries.map((entry) => {
+            const Icon = entryIcon(entry);
+            return (
+            <li key={`${entry.kind}-${entry.sourceId}`} className={`entry entry-${entry.kind}${entry.overlaps ? ' entry-clash' : ''}`}>
               <span className={entry.startTime ? 'time' : 'time anytime'}>{entryTime(entry)}</span>
+              {/* the dot on the timeline, with the kind's icon */}
+              <span className="node" aria-hidden="true">
+                <Icon size={16} strokeWidth={1.8} />
+              </span>
               <div className="what">
                 <span className="entry-kind">{entryKind(entry)}</span>
                 <strong>{entryTitle(entry)}</strong>
                 {entryLine(entry) && <span className="muted">{entryLine(entry)}</span>}
                 {entry.notes && <span className="muted entry-notes">{entry.notes}</span>}
-                {entry.overlaps && <span className="entry-warning">Overlaps another plan on this day</span>}
+                {entry.overlaps && (
+                  <span className="entry-warning">
+                    <TriangleAlert size={14} aria-hidden="true" /> Overlaps another plan on this day
+                  </span>
+                )}
               </div>
               <div className="entry-side">
                 {entry.perPerson > 0 && (
@@ -276,12 +302,14 @@ function DayCard({
                 )}
               </div>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
 
       {day.stayTonight && (
         <p className="day-foot">
+          <Moon size={15} aria-hidden="true" />
           <span className="muted">Tonight</span> {day.stayTonight.name}
           {day.stayTonight.location && <span className="muted"> · {day.stayTonight.location}</span>}
         </p>

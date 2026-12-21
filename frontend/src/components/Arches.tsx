@@ -1,4 +1,4 @@
-/** decorative row of three arches, the architectural motif used on navy bands. */
+// decorative row of three arches, the architectural motif used on navy bands.
 export function Arches() {
   return (
     <div className="arch-set" aria-hidden="true">

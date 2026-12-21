@@ -9,6 +9,7 @@ import { TripHeader } from '../components/TripHeader';
 import { api } from '../lib/api';
 import { ROLE_LABEL } from '../lib/format';
 import type { TripDetail, TripInvitation, TripMember, TripRole } from '../lib/types';
+import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
@@ -18,7 +19,7 @@ const ROLE_OPTIONS = [
   { value: 'VIEWER', label: 'Viewer — can only look' },
 ];
 
-/** members tab: travellers, invitations and guests */
+// members tab: travellers, invitations and guests
 export function TripMembersPage() {
   const { tripId } = useParams();
   const { data: trip, error, reload } = useApi<TripDetail>(`/trips/${tripId}`);
@@ -71,7 +72,7 @@ export function TripMembersPage() {
   );
 }
 
-/** everyone on the trip, with the actions the current user may take on each person. */
+// everyone on the trip, with the actions the current user may take on each person.
 function MembersCard({
   trip,
   onChange,
@@ -84,12 +85,14 @@ function MembersCard({
   const { user } = useAuth();
   const navigate = useNavigate();
   const action = useAction();
+  const confirm = useConfirm();
   const isOwner = trip.myRole === 'OWNER';
 
   // owner gives another role
   async function changeRole(member: TripMember, role: TripRole) {
     const ok = await action.run(() =>
       api(`/trips/${trip.id}/members/${member.id}`, { method: 'PATCH', body: { role } }),
+      `${member.displayName} is now ${role.toLowerCase()}`,
     );
     if (ok) onChange();
   }
@@ -97,12 +100,15 @@ function MembersCard({
   // removes a member, or leaves the trip
   async function remove(member: TripMember) {
     const leaving = member.userId === user?.id;
-    const question = leaving
-      ? `Leave "${trip.title}"? You will need a new invitation to come back.`
-      : `Remove ${member.displayName} from this trip?`;
-    if (!window.confirm(question)) return;
+    const sure = await confirm({
+      title: leaving ? `Leave "${trip.title}"?` : `Remove ${member.displayName}?`,
+      message: leaving ? 'You will need a new invitation to come back.' : 'They lose access to this trip.',
+      confirmLabel: leaving ? 'Leave trip' : 'Remove',
+      danger: true,
+    });
+    if (!sure) return;
 
-    const ok = await action.run(() => api(`/trips/${trip.id}/members/${member.id}`, { method: 'DELETE' }));
+    const ok = await action.run(() => api(`/trips/${trip.id}/members/${member.id}`, { method: 'DELETE' }), leaving ? 'You left the trip' : `${member.displayName} removed`);
     if (!ok) return;
     if (leaving) {
       navigate('/trips', { replace: true });
@@ -112,7 +118,7 @@ function MembersCard({
     }
   }
 
-  /** mirrors the api's rules in membersservice.remove. */
+  // mirrors the api's rules in membersservice.remove.
   function canRemove(member: TripMember): boolean {
     if (member.role === 'OWNER') return false;
     if (member.userId === user?.id) return true; // leave
@@ -175,7 +181,7 @@ function MembersCard({
   );
 }
 
-/** invite by email, optionally claiming a guest (ar-13, ar-52) */
+// invite by email, optionally claiming a guest (ar-13, ar-52)
 function InviteCard({
   tripId,
   guests,
@@ -200,6 +206,7 @@ function InviteCard({
         method: 'POST',
         body: { email, role, ...(guestMemberId && { guestMemberId }) },
       }),
+      'Invitation sent',
     );
     if (ok) {
       setSentTo(email.trim());
@@ -252,7 +259,7 @@ function InviteCard({
   );
 }
 
-/** a participant without an account (ar-14), e.g. a friend who won't use the app. */
+// a participant without an account (ar-14), e.g. a friend who won't use the app.
 function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void }) {
   const [name, setName] = useState('');
   const action = useAction();
@@ -262,6 +269,7 @@ function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void
     event.preventDefault();
     const ok = await action.run(() =>
       api(`/trips/${tripId}/guests`, { method: 'POST', body: { displayName: name } }),
+      `${name.trim()} added as a guest`,
     );
     if (ok) {
       setName('');
@@ -287,7 +295,7 @@ function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void
   );
 }
 
-/** invitations nobody has answered yet; owners and editors can withdraw them. */
+// invitations nobody has answered yet; owners and editors can withdraw them.
 function PendingInvitationsCard({
   tripId,
   invitations,
@@ -303,6 +311,7 @@ function PendingInvitationsCard({
   async function cancel(invitation: TripInvitation) {
     const ok = await action.run(() =>
       api(`/trips/${tripId}/invitations/${invitation.id}`, { method: 'DELETE' }),
+      'Invitation cancelled',
     );
     if (ok) onChange();
   }
@@ -339,7 +348,7 @@ function PendingInvitationsCard({
   );
 }
 
-/** what each role may do */
+// what each role may do
 function RolesCard() {
   return (
     <section className="card card-open">

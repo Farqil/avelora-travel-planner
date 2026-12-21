@@ -11,8 +11,9 @@ import type { TripDetail, TripStatus } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { validateImage } from '../lib/validation';
 import { Loading } from '../components/Loading';
+import { useToast } from '../lib/feedback';
 
-/** trip detail / workspace (ar-12). what you can do depends on your role. */
+// trip detail / workspace (ar-12). what you can do depends on your role.
 export function TripDetailPage() {
   const { tripId } = useParams();
   const { data: trip, error, setData } = useApi<TripDetail>(`/trips/${tripId}`);
@@ -118,10 +119,11 @@ export function TripDetailPage() {
   );
 }
 
-/** quick status change for owners and editors (ar-11). */
+// quick status change for owners and editors (ar-11).
 function StatusCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: TripDetail) => void }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   // changes the trip status from the quick buttons
   async function setStatus(status: TripStatus) {
@@ -129,6 +131,7 @@ function StatusCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Tri
     setError(null);
     try {
       onChange(await api<TripDetail>(`/trips/${trip.id}`, { method: 'PATCH', body: { status } }));
+      toast(`Status set to ${STATUS_LABEL[status]}`);
     } catch (err) {
       setError(err);
     } finally {
@@ -160,12 +163,13 @@ function StatusCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Tri
   );
 }
 
-/** cover photo upload for owners and editors: jpg/png/webp up to 5 mb. */
+// cover photo upload for owners and editors: jpg/png/webp up to 5 mb.
 function CoverCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: TripDetail) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<unknown>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   // checks the picked image, then uploads the cover
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -183,6 +187,7 @@ function CoverCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Trip
     setBusy(true);
     try {
       onChange(await api<TripDetail>(`/trips/${trip.id}/cover`, { method: 'POST', form }));
+      toast('Cover updated');
     } catch (err) {
       setError(err);
     } finally {
@@ -211,13 +216,14 @@ function CoverCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Trip
   );
 }
 
-/** deleting a trip (owner only, ar-10). the title must be typed to confirm. */
+// deleting a trip (owner only, ar-10). the title must be typed to confirm.
 function DangerZone({ trip }: { trip: TripDetail }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   // deletes the trip after typing its title, then goes back to the list
   async function handleDelete() {
@@ -225,6 +231,7 @@ function DangerZone({ trip }: { trip: TripDetail }) {
     setError(null);
     try {
       await api(`/trips/${trip.id}`, { method: 'DELETE' });
+      toast(`"${trip.title}" deleted`);
       navigate('/trips', { replace: true });
     } catch (err) {
       setError(err);
@@ -274,7 +281,7 @@ function DangerZone({ trip }: { trip: TripDetail }) {
   );
 }
 
-/** one end of the route: the city large, its province and country small underneath */
+// one end of the route: the city large, its province and country small underneath
 function RoutePlace({ label, value }: { label: string; value: string | null }) {
   const [city, ...rest] = (value ?? '—').split(',').map((part) => part.trim());
   return (

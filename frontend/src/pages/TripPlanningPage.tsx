@@ -1,3 +1,4 @@
+import { BedDouble, Plane, Utensils } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ActivityForm } from '../components/ActivityForm';
@@ -20,24 +21,25 @@ import type {
   TripMember,
   TripPlan,
 } from '../lib/types';
+import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
 
 const MODE_OPTIONS = TRANSPORT_MODES.map((m) => ({ value: m, label: TRANSPORT_MODE_LABEL[m] }));
 
-/** "" → null, so clearing an optional field clears it in the api too. */
+// "" → null, so clearing an optional field clears it in the api too.
 const orNull = (value: string) => value.trim() || null;
 const city = cityOf;
-/** "mataram, west nusa tenggara, indonesia" -> "indonesia" */
+// "mataram, west nusa tenggara, indonesia" -> "indonesia"
 const country = (label: string) => (label.includes(',') ? label.split(',').at(-1)!.trim() : null);
 
-/** planning tab: transport, stays, planned spending and the budget per person */
+// planning tab: transport, stays, planned spending and the budget per person
 export function TripPlanningPage() {
   return <TripPage>{(trip, me, reloadTrip) => <PlanningBody trip={trip} me={me} onBudgetSaved={reloadTrip} />}</TripPage>;
 }
 
-/** the planning page once the trip is loaded */
+// the planning page once the trip is loaded
 function PlanningBody({ trip, me, onBudgetSaved }: { trip: TripDetail; me: TripMember; onBudgetSaved: () => void }) {
   const { data: plan, error, setData } = useApi<TripPlan>(`/trips/${trip.id}/plan`);
   const canEdit = me.role !== 'VIEWER';
@@ -78,7 +80,7 @@ interface SectionProps {
 
 // ---------- transport ----------
 
-/** "indonesia" for a domestic leg, "indonesia → japan" for an international one. */
+// "indonesia" for a domestic leg, "indonesia → japan" for an international one.
 function countryRoute(origin: string, destination: string): string | null {
   const from = country(origin);
   const to = country(destination);
@@ -86,25 +88,29 @@ function countryRoute(origin: string, destination: string): string | null {
   return from === to ? from : `${from} → ${to}`;
 }
 
-/** transport legs with their per-person cost */
+// transport legs with their per-person cost
 function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
   const [editing, setEditing] = useState<TransportPlan | null>(null);
   // a new key after each save gives an empty form for the next one.
   const [saved, setSaved] = useState(0);
   const action = useAction();
+  const confirm = useConfirm();
 
   // removes a row after confirming
   async function remove(leg: TransportPlan) {
-    if (!window.confirm(`Remove ${city(leg.origin)} → ${city(leg.destination)} from the plan?`)) return;
+    if (!(await confirm({ title: `Remove ${city(leg.origin)} → ${city(leg.destination)}?`, confirmLabel: 'Remove', danger: true }))) return;
     await action.run(async () =>
       onChange(await api<TripPlan>(`/trips/${tripId}/plan/transports/${leg.id}`, { method: 'DELETE' })),
+      'Transport removed',
     );
   }
 
   return (
     <section className="card">
       <div className="card-title">
-        <h3>Transport</h3>
+        <h3 className="title-icon">
+          <Plane size={18} aria-hidden="true" /> Transport
+        </h3>
         <span className="muted amount">{rupiah(plan.fixedPerPerson.transport)} / person</span>
       </div>
       <ErrorAlert error={action.error} />
@@ -155,7 +161,7 @@ function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
   );
 }
 
-/** add or edit a transport leg */
+// add or edit a transport leg
 function TransportForm({
   tripId,
   leg,
@@ -199,7 +205,9 @@ function TransportForm({
         ? await api<TripPlan>(`/trips/${tripId}/plan/transports/${leg.id}`, { method: 'PATCH', body })
         : await api<TripPlan>(`/trips/${tripId}/plan/transports`, { method: 'POST', body });
       onSaved(plan);
-    });
+    },
+      leg ? 'Transport updated' : 'Transport added',
+    );
   }
 
   return (
@@ -269,25 +277,29 @@ function TransportForm({
 
 // ---------- accommodation ----------
 
-/** places to stay with nights and per-person cost */
+// places to stay with nights and per-person cost
 function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
   const [editing, setEditing] = useState<StayPlan | null>(null);
   // a new key after each save gives an empty form for the next one.
   const [saved, setSaved] = useState(0);
   const action = useAction();
+  const confirm = useConfirm();
 
   // removes a row after confirming
   async function remove(stay: StayPlan) {
-    if (!window.confirm(`Remove ${stay.name} from the plan?`)) return;
+    if (!(await confirm({ title: `Remove ${stay.name}?`, confirmLabel: 'Remove', danger: true }))) return;
     await action.run(async () =>
       onChange(await api<TripPlan>(`/trips/${tripId}/plan/stays/${stay.id}`, { method: 'DELETE' })),
+      'Accommodation removed',
     );
   }
 
   return (
     <section className="card">
       <div className="card-title">
-        <h3>Accommodation</h3>
+        <h3 className="title-icon">
+          <BedDouble size={18} aria-hidden="true" /> Accommodation
+        </h3>
         <span className="muted amount">{rupiah(plan.fixedPerPerson.accommodation)} / person</span>
       </div>
       <ErrorAlert error={action.error} />
@@ -336,7 +348,7 @@ function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
   );
 }
 
-/** add or edit a place to stay */
+// add or edit a place to stay
 function StayForm({
   tripId,
   stay,
@@ -376,7 +388,9 @@ function StayForm({
         ? await api<TripPlan>(`/trips/${tripId}/plan/stays/${stay.id}`, { method: 'PATCH', body })
         : await api<TripPlan>(`/trips/${tripId}/plan/stays`, { method: 'POST', body });
       onSaved(plan);
-    });
+    },
+      stay ? 'Accommodation updated' : 'Accommodation added',
+    );
   }
 
   return (
@@ -443,24 +457,28 @@ function StayForm({
 
 // ---------- food, activities, souvenirs and more ----------
 
-/** planned food, activities, souvenirs and more */
+// planned food, activities, souvenirs and more
 function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
   const [editing, setEditing] = useState<SpendingPlan | null>(null);
   const [saved, setSaved] = useState(0);
   const action = useAction();
+  const confirm = useConfirm();
 
   // removes a row after confirming
   async function remove(item: SpendingPlan) {
-    if (!window.confirm(`Remove "${item.title}" from the plan?`)) return;
+    if (!(await confirm({ title: `Remove "${item.title}"?`, confirmLabel: 'Remove', danger: true }))) return;
     await action.run(async () =>
       onChange(await api<TripPlan>(`/trips/${tripId}/plan/spending/${item.id}`, { method: 'DELETE' })),
+      'Removed from the plan',
     );
   }
 
   return (
     <section className="card">
       <div className="card-title">
-        <h3>Food, activities &amp; more</h3>
+        <h3 className="title-icon">
+          <Utensils size={18} aria-hidden="true" /> Food, activities &amp; more
+        </h3>
         <span className="muted amount">{rupiah(plan.spendingPerPerson.total)} / person</span>
       </div>
       <p className="muted" style={{ marginBottom: 8, fontSize: '0.9rem' }}>
@@ -515,7 +533,7 @@ function SpendingSection({ tripId, plan, canEdit, onChange }: SectionProps) {
 
 // ---------- shared pieces ----------
 
-/** one transport leg or stay in a list. */
+// one transport leg or stay in a list.
 function PlanRow({
   title,
   details,
@@ -531,7 +549,7 @@ function PlanRow({
   title: string;
   details: (string | null | false)[];
   notes: string | null;
-  /** where the price came from: transport and accommodation only. */
+  // where the price came from: transport and accommodation only.
   source?: PriceSource;
   price: string;
   priceNote: string;
@@ -584,7 +602,7 @@ function PlanRow({
   );
 }
 
-/** badge tooltip: who gave the price and when */
+// badge tooltip: who gave the price and when
 function priceSourceTitle(source: PriceSource): string {
   if (source.priceLabel === 'OWN_QUOTE') return 'Typed in by a traveller';
   const fetched = source.priceFetchedAt && `checked ${new Date(source.priceFetchedAt).toLocaleString('en-GB')}`;
@@ -592,7 +610,7 @@ function priceSourceTitle(source: PriceSource): string {
 }
 
 
-/** the plan per person by category (ar-33, ar-34), and what the budget leaves to spend. */
+// the plan per person by category (ar-33, ar-34), and what the budget leaves to spend.
 function CostCard({ plan }: { plan: TripPlan }) {
   const { fixedPerPerson: fixed, spendingPerPerson: spending } = plan;
   const light = { color: 'var(--mist)' };
@@ -640,7 +658,7 @@ function CostCard({ plan }: { plan: TripPlan }) {
   );
 }
 
-/** one budget per person for everyone; must cover the plan (ar-32) */
+// one budget per person for everyone; must cover the plan (ar-32)
 function BudgetCard({
   tripId,
   plan,
@@ -655,13 +673,14 @@ function BudgetCard({
   const [amount, setAmount] = useState(plan.budgetPerPerson ? String(plan.budgetPerPerson) : '');
   const action = useAction();
 
-  // saves: post for new, patch for an edit
+  // saves the budget; the api refuses one below the plan
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     await action.run(async () =>
       onSaved(
         await api<TripPlan>(`/trips/${tripId}/budget`, { method: 'PATCH', body: { budgetPerPerson: Number(amount) } }),
       ),
+      'Budget saved',
     );
   }
 

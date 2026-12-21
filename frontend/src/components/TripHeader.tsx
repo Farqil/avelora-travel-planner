@@ -1,26 +1,41 @@
+import {
+  ArrowLeft,
+  CalendarDays,
+  CalendarRange,
+  ClipboardList,
+  HandCoins,
+  LayoutDashboard,
+  MapPin,
+  Receipt,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { Link, NavLink } from 'react-router';
 import { formatDateRange } from '../lib/format';
 import type { TripDetail } from '../lib/types';
 import { StatusBadge } from './StatusBadge';
 import { TripCover } from './TripCover';
 
-/** trip workspace sections from the requirements. */
+// the trip's sections, in the order a group plans: overview, itinerary, plan, money, people
 const TABS = [
-  { label: 'Overview', path: '' },
-  { label: 'Itinerary', path: '/itinerary' },
-  { label: 'Planning', path: '/planning' },
-  { label: 'Budget', path: '/budget' },
-  { label: 'Expenses', path: '/expenses' },
-  { label: 'Contributions', path: '/contributions' },
-  { label: 'Members', path: '/members' },
+  { label: 'Overview', path: '', icon: LayoutDashboard },
+  { label: 'Itinerary', path: '/itinerary', icon: CalendarRange },
+  { label: 'Planning', path: '/planning', icon: ClipboardList },
+  { label: 'Budget', path: '/budget', icon: Wallet },
+  { label: 'Expenses', path: '/expenses', icon: Receipt },
+  { label: 'Contributions', path: '/contributions', icon: HandCoins },
+  { label: 'Members', path: '/members', icon: Users },
 ];
 
-/** back link, cover banner and section tabs shared by every page of a trip. */
+// back link, cover banner with key facts, and the section tabs of a trip
 export function TripHeader({ trip }: { trip: TripDetail }) {
+  const dates = formatDateRange(trip.startDate, trip.endDate);
+  const travellers = trip.members.length;
+
   return (
     <>
       <Link className="back-link" to="/trips">
-        ← Back to my trips
+        <ArrowLeft size={16} aria-hidden="true" /> My trips
       </Link>
 
       <section className="trip-banner">
@@ -28,17 +43,28 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
         <div className="trip-banner-text">
           <StatusBadge status={trip.status} />
           <h1>{trip.title}</h1>
-          <span style={{ opacity: 0.85 }}>
-            {[trip.destination, formatDateRange(trip.startDate, trip.endDate)].filter(Boolean).join(' · ') ||
-              'Destination and dates not set yet'}
-          </span>
+          <div className="chips">
+            <span className="chip">
+              <MapPin size={15} aria-hidden="true" />
+              {trip.destination ?? 'Destination not set'}
+            </span>
+            <span className="chip">
+              <CalendarDays size={15} aria-hidden="true" />
+              {dates ?? 'Dates not set'}
+            </span>
+            <span className="chip">
+              <Users size={15} aria-hidden="true" />
+              {travellers} {travellers === 1 ? 'traveller' : 'travellers'}
+            </span>
+          </div>
         </div>
       </section>
 
       <nav className="tabs" aria-label="Trip sections">
-        {TABS.map((tab) => (
-          <NavLink key={tab.label} to={`/trips/${trip.id}${tab.path}`} end>
-            {tab.label}
+        {TABS.map(({ label, path, icon: Icon }) => (
+          <NavLink key={label} to={`/trips/${trip.id}${path}`} end>
+            <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>

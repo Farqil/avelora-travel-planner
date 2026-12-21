@@ -10,10 +10,10 @@ import { PlanForm } from './PlanForm';
 
 const CATEGORY_OPTIONS = SPENDING_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
-/** "" → null, so clearing an optional field clears it in the api too. */
+// "" → null, so clearing an optional field clears it in the api too.
 const orNull = (value: string) => value.trim() || null;
 
-/** add or edit planned spending; shared by the planning and itinerary tabs */
+// add or edit planned spending; shared by the planning and itinerary tabs
 export function ActivityForm({
   id,
   tripId,
@@ -27,7 +27,7 @@ export function ActivityForm({
   id?: string;
   tripId: string;
   item: SpendingPlan | null;
-  /** day to start with for a new item, e.g. the day whose "add" button was pressed. */
+  // day to start with for a new item, e.g. the day whose "add" button was pressed.
   defaultDate?: string;
   title?: string;
   submitLabel?: string;
@@ -66,7 +66,9 @@ export function ActivityForm({
         ? await api<TripPlan>(`/trips/${tripId}/plan/spending/${item.id}`, { method: 'PATCH', body })
         : await api<TripPlan>(`/trips/${tripId}/plan/spending`, { method: 'POST', body });
       onSaved(plan);
-    });
+    },
+      item ? 'Plan updated' : 'Added to the plan',
+    );
   }
 
   return (

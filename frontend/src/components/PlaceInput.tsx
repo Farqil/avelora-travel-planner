@@ -11,11 +11,11 @@ interface PlaceInputProps {
   required?: boolean;
   maxLength?: number;
   hint?: string;
-  /** also suggest whole countries, e.g. for a trip's destination. */
+  // also suggest whole countries, e.g. for a trip's destination.
   countries?: boolean;
 }
 
-/** a text field that suggests world cities as you type; free text is still allowed */
+// a text field that suggests world cities as you type; free text is still allowed
 export function PlaceInput({ label, value, onChange, placeholder, required, maxLength, hint, countries = false }: PlaceInputProps) {
   const id = useId();
   const listId = `${id}-list`;

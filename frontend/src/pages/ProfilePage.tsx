@@ -7,8 +7,9 @@ import { Field } from '../components/Field';
 import { api } from '../lib/api';
 import type { User } from '../lib/types';
 import { validateAvatar, validateName, validatePhone } from '../lib/validation';
+import { useToast } from '../lib/feedback';
 
-/** profile (ar-03): personal details, photo upload and the unique user id (ar-04). */
+// profile (ar-03): personal details, photo upload and the unique user id (ar-04).
 export function ProfilePage() {
   const { user, setUser } = useAuth();
   if (!user) return null;
@@ -39,12 +40,13 @@ export function ProfilePage() {
   );
 }
 
-/** shows the avatar and uploads a new one */
+// shows the avatar and uploads a new one
 function AvatarCard({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<unknown>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   // checks the picked image, then uploads it
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -61,6 +63,7 @@ function AvatarCard({ user, onChange }: { user: User; onChange: (user: User) => 
     setBusy(true);
     try {
       onChange(await api<User>('/users/me/avatar', { method: 'POST', form }));
+      toast('Photo updated');
     } catch (err) {
       setError(err);
     } finally {
@@ -87,7 +90,7 @@ function AvatarCard({ user, onChange }: { user: User; onChange: (user: User) => 
   );
 }
 
-/** name, phone and home city */
+// name, phone and home city
 function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const [form, setForm] = useState({
     name: user.name,
@@ -97,6 +100,7 @@ function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) =>
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const errors = { name: validateName(form.name), phone: validatePhone(form.phone) };
 
@@ -120,6 +124,7 @@ function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) =>
       if (form.phone) body.phone = form.phone;
       if (form.homeCity.trim()) body.homeCity = form.homeCity.trim();
       onChange(await api<User>('/users/me', { method: 'PATCH', body }));
+      toast('Profile saved');
       setSaved(true);
     } catch (err) {
       setError(err);

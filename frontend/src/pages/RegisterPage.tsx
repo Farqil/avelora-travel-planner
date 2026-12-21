@@ -6,7 +6,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { Field } from '../components/Field';
 import { validateEmail, validateName, validatePassword } from '../lib/validation';
 
-/** sign-up form with live validation */
+// sign-up form with live validation
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();

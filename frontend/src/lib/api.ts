@@ -4,12 +4,12 @@ import type { AuthResponse } from './types';
 
 let accessToken: string | null = null;
 
-/** sets or clears the access token sent with every request */
+// sets or clears the access token sent with every request
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-/** an error response from the api, with the server's message(s) */
+// an error response from the api, with the server's message(s)
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
@@ -24,7 +24,7 @@ export class ApiError extends Error {
 // called when the session is really over, so the app can show the login page
 let onSessionExpired: () => void = () => {};
 
-/** registers what to do when the session expires */
+// registers what to do when the session expires
 export function setSessionExpiredHandler(handler: () => void): void {
   onSessionExpired = handler;
 }
@@ -32,7 +32,7 @@ export function setSessionExpiredHandler(handler: () => void): void {
 // one shared refresh in flight: refresh tokens are single-use
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 
-/** swaps the refresh cookie for a new access token; null when logged out */
+// swaps the refresh cookie for a new access token; null when logged out
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshInFlight ??= (async () => {
     try {
@@ -61,12 +61,12 @@ interface RequestOptions {
   form?: FormData;
 }
 
-/** calls the api and returns the parsed json; throws ApiError on failure */
+// calls the api and returns the parsed json; throws ApiError on failure
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return parse<T>(await sendWithRefresh(path, options));
 }
 
-/** downloads a file from the api (e.g. the .ics calendar) with its file name */
+// downloads a file from the api (e.g. the .ics calendar) with its file name
 export async function apiDownload(path: string): Promise<{ blob: Blob; fileName: string | null }> {
   const res = await sendWithRefresh(path, {});
   if (!res.ok) throw await toApiError(res);

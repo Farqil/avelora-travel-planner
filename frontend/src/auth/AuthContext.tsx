@@ -8,7 +8,7 @@ import { AuthContext } from './useAuth';
 // the page load's session restore, outside react so strict mode can't refresh twice
 let initialSession: Promise<AuthResponse | null> | null = null;
 
-/** holds the logged-in user and the login, register and logout actions */
+// holds the logged-in user and the login, register and logout actions
 export function AuthProvider({ children }: { children: ReactNode }) {
   // undefined while checking, null when logged out
   const [user, setUser] = useState<User | null | undefined>(undefined);

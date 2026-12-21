@@ -10,6 +10,7 @@ import { TRIP_STATUSES } from '../lib/types';
 import type { TripDetail, TripStatus } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
+import { useToast } from '../lib/feedback';
 
 interface TripForm {
   title: string;
@@ -31,7 +32,7 @@ const EMPTY: TripForm = {
   status: 'DRAFT',
 };
 
-/** /trips/new and /trips/:tripid/edit share this page (ar-08, ar-09, ar-19 to ar-21). */
+// /trips/new and /trips/:tripid/edit share this page (ar-08, ar-09, ar-19 to ar-21).
 export function TripFormPage() {
   const { tripId } = useParams();
   const existing = useApi<TripDetail>(tripId ? `/trips/${tripId}` : null);
@@ -42,7 +43,7 @@ export function TripFormPage() {
   return <TripFormInner trip={existing.data} />;
 }
 
-/** the create/edit form, filled from the trip when editing */
+// the create/edit form, filled from the trip when editing
 function TripFormInner({ trip }: { trip?: TripDetail }) {
   const navigate = useNavigate();
   const [form, setForm] = useState<TripForm>(
@@ -61,6 +62,7 @@ function TripFormInner({ trip }: { trip?: TripDetail }) {
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const errors = {
     title: form.title.trim().length < 3 ? 'At least 3 characters' : null,
@@ -101,6 +103,7 @@ function TripFormInner({ trip }: { trip?: TripDetail }) {
       const saved = trip
         ? await api<TripDetail>(`/trips/${trip.id}`, { method: 'PATCH', body })
         : await api<TripDetail>('/trips', { method: 'POST', body });
+      toast(trip ? 'Trip updated' : 'Trip created');
       navigate(`/trips/${saved.id}`);
     } catch (err) {
       setError(err);

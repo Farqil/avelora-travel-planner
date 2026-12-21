@@ -7,7 +7,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
-/** a labelled input with an optional hint and error message, wired for screen readers. */
+// a labelled input with an optional hint and error message, wired for screen readers.
 export function Field({ label, error, hint, ...input }: FieldProps) {
   const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -34,7 +34,7 @@ interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement>
   hint?: string;
 }
 
-/** a labelled textarea with an optional hint and error */
+// a labelled textarea with an optional hint and error
 export function TextAreaField({ label, error, hint, ...textarea }: TextAreaFieldProps) {
   const id = useId();
   return (
@@ -51,7 +51,7 @@ interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   options: { value: string; label: string }[];
 }
 
-/** a labelled select from a list of options */
+// a labelled select from a list of options
 export function SelectField({ label, options, ...select }: SelectFieldProps) {
   const id = useId();
   return (

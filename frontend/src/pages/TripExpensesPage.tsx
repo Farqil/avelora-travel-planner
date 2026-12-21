@@ -1,3 +1,4 @@
+import { Receipt } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
@@ -10,18 +11,19 @@ import { api } from '../lib/api';
 import { CATEGORY_LABEL, formatDate, rupiah, today } from '../lib/format';
 import { EXPENSE_CATEGORIES, FIXED_CATEGORIES } from '../lib/types';
 import type { Expense, ExpenseCategory, ExpenseType, Paginated, TripDetail, TripMember } from '../lib/types';
+import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
 const PAGE_SIZE = 10;
 const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
-/** expenses tab (ar-37 to ar-39): record spending, split shared costs, attach receipts. */
+// expenses tab (ar-37 to ar-39): record spending, split shared costs, attach receipts.
 export function TripExpensesPage() {
   return <TripPage>{(trip, me) => <ExpensesBody trip={trip} me={me} />}</TripPage>;
 }
 
-/** the expenses page once the trip is loaded */
+// the expenses page once the trip is loaded
 function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   // filters live in the url, like on my trips.
   const [params, setParams] = useSearchParams();
@@ -89,7 +91,9 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
 
         {data && data.data.length === 0 && (
           <div className="empty">
-            <span className="arch" aria-hidden="true" />
+            <span className="empty-icon" aria-hidden="true">
+              <Receipt size={26} />
+            </span>
             <h3>No expenses {Object.values(filters).some(Boolean) ? 'match these filters' : 'yet'}</h3>
             <p className="muted">Record what was spent; shared costs are split automatically.</p>
           </div>
@@ -133,18 +137,25 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
-/** one expense with its split, receipt and actions */
+// one expense with its split, receipt and actions
 function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMember; onChange: () => void }) {
   const { user } = useAuth();
   const action = useAction();
   const fileInput = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
   // mirrors finance.rules.ts: editors manage all, viewers their own
   const canManage = me.role !== 'VIEWER' || expense.createdById === user?.id;
 
   // deletes the expense after confirming
   async function remove() {
-    if (!window.confirm(`Delete "${expense.title}"?`)) return;
-    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}`, { method: 'DELETE' }))) {
+    const sure = await confirm({
+      title: `Delete "${expense.title}"?`,
+      message: 'Its split and receipt are deleted too.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!sure) return;
+    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}`, { method: 'DELETE' }), 'Expense deleted')) {
       onChange();
     }
   }
@@ -156,7 +167,7 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
     if (!file) return;
     const form = new FormData();
     form.append('file', file);
-    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}/receipt`, { method: 'POST', form }))) {
+    if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}/receipt`, { method: 'POST', form }), 'Receipt attached')) {
       onChange();
     }
   }
@@ -212,7 +223,7 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
   );
 }
 
-/** new expense form; viewers can only record what they paid */
+// new expense form; viewers can only record what they paid
 function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMember; onAdded: () => void }) {
   const canEdit = me.role !== 'VIEWER';
   const everyone = trip.members.map((m) => m.id);
@@ -248,6 +259,7 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
           ...(type === 'SHARED' && { participantIds }),
         },
       }),
+      'Expense added',
     );
     if (ok) {
       setTitle('');

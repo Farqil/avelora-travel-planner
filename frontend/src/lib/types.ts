@@ -1,4 +1,4 @@
-/** shapes returned by the avelora api. */
+// shapes returned by the avelora api.
 
 export interface User {
   id: string;
@@ -14,7 +14,7 @@ export interface User {
 export interface AuthResponse {
   user: User;
   accessToken: string;
-  /** seconds until the access token expires. */
+  // seconds until the access token expires.
   expiresIn: number;
 }
 
@@ -40,12 +40,12 @@ export interface Trip {
   description: string | null;
   origin: string | null;
   destination: string | null;
-  /** "yyyy-mm-dd" */
+  // "yyyy-mm-dd"
   startDate: string | null;
   endDate: string | null;
   status: TripStatus;
   coverUrl: string | null;
-  /** the same budget for every traveller; 0 = not set. */
+  // the same budget for every traveller; 0 = not set.
   budgetPerPerson: number;
   createdById: string;
   createdAt: string;
@@ -70,21 +70,21 @@ export interface Paginated<T> {
 
 export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
 
-/** an invitation to join a trip, addressed to an email. */
+// an invitation to join a trip, addressed to an email.
 export interface TripInvitation {
   id: string;
   tripId: string;
   email: string;
   role: TripRole;
   status: InvitationStatus;
-  /** set when accepting links an existing guest participant to the invitee's account. */
+  // set when accepting links an existing guest participant to the invitee's account.
   guestMemberId: string | null;
   guestMember: TripMember | null;
   invitedBy: User;
   createdAt: string;
 }
 
-/** one of my invitations, from get /invitations: also carries the trip. */
+// one of my invitations, from get /invitations: also carries the trip.
 export interface MyInvitation extends TripInvitation {
   trip: Omit<Trip, 'myRole'>;
 }
@@ -92,7 +92,7 @@ export interface MyInvitation extends TripInvitation {
 export type ExpenseCategory = 'TRANSPORT' | 'ACCOMMODATION' | 'FOOD' | 'ACTIVITY' | 'SOUVENIR' | 'OTHER';
 export type ExpenseType = 'PERSONAL' | 'SHARED';
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = ['TRANSPORT', 'ACCOMMODATION', 'FOOD', 'ACTIVITY', 'SOUVENIR', 'OTHER'];
-/** covered by the fixed part of the budget (the plan), not the flexible part. */
+// covered by the fixed part of the budget (the plan), not the flexible part.
 export const FIXED_CATEGORIES: ExpenseCategory[] = ['TRANSPORT', 'ACCOMMODATION'];
 
 export interface ExpenseShare {
@@ -109,7 +109,7 @@ export interface Expense {
   category: ExpenseCategory;
   type: ExpenseType;
   amount: number;
-  /** "yyyy-mm-dd" */
+  // "yyyy-mm-dd"
   spentOn: string;
   paidById: string;
   paidBy: TripMember;
@@ -138,9 +138,9 @@ export interface MemberMoney {
   cost: number;
   personalCost: number;
   sharedCost: number;
-  /** their part of food, souvenirs, activities and other. */
+  // their part of food, souvenirs, activities and other.
   flexibleSpent: number;
-  /** null without a budget; negative = over budget. */
+  // null without a budget; negative = over budget.
   flexibleLeft: number | null;
   overBudget: boolean;
   paid: number;
@@ -160,7 +160,7 @@ export interface FinanceSummary {
 
 export type PriceLabel = 'OWN_QUOTE' | 'INDICATIVE' | 'SAMPLE' | 'REALTIME';
 
-/** where a price came from; typed-in prices are own_quote */
+// where a price came from; typed-in prices are own_quote
 export interface PriceSource {
   priceLabel: PriceLabel;
   provider: string | null;
@@ -184,7 +184,7 @@ export interface TransportPlan extends PriceSource {
   notes: string | null;
   price: number;
   pricing: Pricing;
-  /** worked out by the api from the number of travellers. */
+  // worked out by the api from the number of travellers.
   perPerson: number;
 }
 
@@ -202,7 +202,7 @@ export interface StayPlan extends PriceSource {
   perPerson: number;
 }
 
-/** paid from the flexible budget: everything but transport and accommodation. */
+// paid from the flexible budget: everything but transport and accommodation.
 export type SpendingCategory = 'FOOD' | 'ACTIVITY' | 'SOUVENIR' | 'OTHER';
 export const SPENDING_CATEGORIES: SpendingCategory[] = ['FOOD', 'ACTIVITY', 'SOUVENIR', 'OTHER'];
 
@@ -211,7 +211,7 @@ export interface SpendingPlan {
   category: SpendingCategory;
   title: string;
   date: string | null;
-  /** 'hh:mm', only with a date. */
+  // 'hh:mm', only with a date.
   startTime: string | null;
   endTime: string | null;
   place: string | null;
@@ -221,7 +221,7 @@ export interface SpendingPlan {
   perPerson: number;
 }
 
-/** get /trips/:tripid/plan. amounts per traveller unless named otherwise. */
+// get /trips/:tripid/plan. amounts per traveller unless named otherwise.
 export interface TripPlan {
   transports: TransportPlan[];
   stays: StayPlan[];
@@ -229,17 +229,17 @@ export interface TripPlan {
   travellers: number;
   fixedPerPerson: { transport: number; accommodation: number; total: number };
   spendingPerPerson: Record<SpendingCategory, number> & { total: number };
-  /** fixed + spending: the budget can't be lower. */
+  // fixed + spending: the budget can't be lower.
   plannedPerPerson: number;
   budgetPerPerson: number;
-  /** budget - fixed: what travellers actually spend. null without a budget. */
+  // budget - fixed: what travellers actually spend. null without a budget.
   flexiblePerPerson: number | null;
-  /** flexible - planned spending. null without a budget. */
+  // flexible - planned spending. null without a budget.
   unplannedPerPerson: number | null;
   budgetBelowPlan: boolean;
 }
 
-/** get /places?q=: a city or country for origin, destination and accommodation fields. */
+// get /places?q=: a city or country for origin, destination and accommodation fields.
 export interface Place {
   id: string;
   kind: 'city' | 'country';
@@ -252,7 +252,7 @@ export interface Place {
   longitude: number | null;
 }
 
-/** one line of an itinerary day; edit it at its source */
+// one line of an itinerary day; edit it at its source
 export interface ItineraryEntry {
   kind: 'transport' | 'check-in' | 'check-out' | 'activity';
   sourceId: string;
@@ -270,7 +270,7 @@ export interface ItineraryEntry {
 
 export interface ItineraryDay {
   date: string;
-  /** null for a day outside the trip's dates. */
+  // null for a day outside the trip's dates.
   dayNumber: number | null;
   outsideTrip: boolean;
   entries: ItineraryEntry[];
@@ -278,7 +278,7 @@ export interface ItineraryDay {
   spendingPerPerson: number;
 }
 
-/** get /trips/:tripid/itinerary */
+// get /trips/:tripid/itinerary
 export interface Itinerary {
   trip: { id: string; title: string; destination: string | null; startDate: string | null; endDate: string | null };
   travellers: number;

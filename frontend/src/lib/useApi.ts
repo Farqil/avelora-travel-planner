@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 
-/** what useApi() returns */
+// what useApi() returns
 interface ApiState<T> {
   data: T | undefined;
   error: unknown;
@@ -12,7 +12,7 @@ interface ApiState<T> {
   setData: (data: T) => void;
 }
 
-/** a response tagged with the request it belongs to */
+// a response tagged with the request it belongs to
 interface Result<T> {
   key: string;
   data: T | undefined;
@@ -23,7 +23,7 @@ interface Result<T> {
 const cache = new Map<string, unknown>();
 const CACHE_SIZE = 60;
 
-/** forgets every cached response, e.g. on logout */
+// forgets every cached response, e.g. on logout
 export function clearApiCache(): void {
   cache.clear();
 }
@@ -35,7 +35,7 @@ function remember(path: string, data: unknown): void {
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
 }
 
-/** loads a path from the api; keeps old data visible and ignores late responses */
+// loads a path from the api; keeps old data visible and ignores late responses
 export function useApi<T>(path: string | null): ApiState<T> {
   const [version, setVersion] = useState(0);
   // start from the cached copy, if any: no blank screen while it reloads

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
 import { GuestOnly, RequireAuth } from './auth/guards';
+import { FeedbackProvider } from './components/FeedbackProvider';
 import { AppLayout } from './layouts/AppLayout';
 import { AuthLayout } from './layouts/AuthLayout';
 import { HomePage } from './pages/HomePage';
@@ -20,11 +21,12 @@ import { TripMembersPage } from './pages/TripMembersPage';
 import { TripPlanningPage } from './pages/TripPlanningPage';
 import { TripsPage } from './pages/TripsPage';
 
-/** every page of the app and who may open it */
+// every page of the app and who may open it
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <FeedbackProvider>
+        <BrowserRouter>
         <Routes>
           {/* login and register: only when logged out */}
           <Route element={<GuestOnly />}>
@@ -58,7 +60,8 @@ export default function App() {
           {/* any other url */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </FeedbackProvider>
     </AuthProvider>
   );
 }

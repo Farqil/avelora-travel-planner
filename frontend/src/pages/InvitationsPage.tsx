@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { TripCover } from '../components/TripCover';
@@ -7,7 +8,7 @@ import type { MyInvitation } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
-/** invitations sent to my email (ar-13, ur-05). accepting opens the trip. */
+// invitations sent to my email (ar-13, ur-05). accepting opens the trip.
 export function InvitationsPage() {
   const { data, error, reload } = useApi<MyInvitation[]>('/invitations');
 
@@ -24,7 +25,9 @@ export function InvitationsPage() {
 
       {data && data.length === 0 && (
         <div className="empty">
-          <span className="arch" aria-hidden="true" />
+          <span className="empty-icon" aria-hidden="true">
+              <Mail size={26} />
+            </span>
           <h3>No invitations right now</h3>
           <p className="muted">When a friend invites your email to a trip, it shows up here.</p>
         </div>
@@ -41,7 +44,7 @@ export function InvitationsPage() {
   );
 }
 
-/** one invitation with accept and decline */
+// one invitation with accept and decline
 function InvitationCard({ invitation, onDeclined }: { invitation: MyInvitation; onDeclined: () => void }) {
   const navigate = useNavigate();
   const action = useAction();
@@ -50,13 +53,13 @@ function InvitationCard({ invitation, onDeclined }: { invitation: MyInvitation; 
 
   // joins the trip and opens it
   async function accept() {
-    const ok = await action.run(() => api(`/invitations/${invitation.id}/accept`, { method: 'POST' }));
+    const ok = await action.run(() => api(`/invitations/${invitation.id}/accept`, { method: 'POST' }), `Welcome to "${invitation.trip.title}"`);
     if (ok) navigate(`/trips/${invitation.tripId}`);
   }
 
   // says no; the card disappears
   async function decline() {
-    const ok = await action.run(() => api(`/invitations/${invitation.id}/decline`, { method: 'POST' }));
+    const ok = await action.run(() => api(`/invitations/${invitation.id}/decline`, { method: 'POST' }), 'Invitation declined');
     if (ok) onDeclined();
   }
 

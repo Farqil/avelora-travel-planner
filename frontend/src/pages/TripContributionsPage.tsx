@@ -1,3 +1,4 @@
+import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../auth/useAuth';
@@ -7,25 +8,28 @@ import { TripPage } from '../components/TripPage';
 import { api } from '../lib/api';
 import { formatDate, rupiah, today } from '../lib/format';
 import type { Contribution, TripDetail, TripMember } from '../lib/types';
+import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
-/** contributions tab (ar-36): money each traveller prepared or deposited for the trip. */
+// contributions tab (ar-36): money each traveller prepared or deposited for the trip.
 export function TripContributionsPage() {
   return <TripPage>{(trip, me) => <ContributionsBody trip={trip} me={me} />}</TripPage>;
 }
 
-/** the contributions page once the trip is loaded */
+// the contributions page once the trip is loaded
 function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const { user } = useAuth();
   const { data, error, reload } = useApi<Contribution[]>(`/trips/${trip.id}/contributions`);
   const action = useAction();
+  const confirm = useConfirm();
   const total = data?.reduce((sum, c) => sum + c.amount, 0) ?? 0;
 
   // deletes a contribution after confirming
   async function remove(contribution: Contribution) {
-    if (!window.confirm('Delete this contribution?')) return;
-    if (await action.run(() => api(`/trips/${trip.id}/contributions/${contribution.id}`, { method: 'DELETE' }))) {
+    const sure = await confirm({ title: 'Delete this contribution?', confirmLabel: 'Delete', danger: true });
+    if (!sure) return;
+    if (await action.run(() => api(`/trips/${trip.id}/contributions/${contribution.id}`, { method: 'DELETE' }), 'Contribution deleted')) {
       reload();
     }
   }
@@ -36,7 +40,9 @@ function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         <ErrorAlert error={error ?? action.error} />
         {data && data.length === 0 && (
           <div className="empty">
-            <span className="arch" aria-hidden="true" />
+            <span className="empty-icon" aria-hidden="true">
+              <HandCoins size={26} />
+            </span>
             <h3>No contributions yet</h3>
             <p className="muted">Record money someone prepared or put into the group's cash.</p>
           </div>
@@ -94,7 +100,7 @@ function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
-/** form to record money someone prepared */
+// form to record money someone prepared
 function AddContributionCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMember; onAdded: () => void }) {
   const canEdit = me.role !== 'VIEWER';
   const [memberId, setMemberId] = useState(me.id);
@@ -111,6 +117,7 @@ function AddContributionCard({ trip, me, onAdded }: { trip: TripDetail; me: Trip
         method: 'POST',
         body: { memberId, amount: Number(amount), paidOn, ...(note.trim() && { note }) },
       }),
+      'Contribution recorded',
     );
     if (ok) {
       setAmount('');

@@ -8,11 +8,11 @@ import { TripHeader } from './TripHeader';
 import { Loading } from './Loading';
 
 interface TripPageProps {
-  /** renders the page once the trip is loaded; `me` is my membership */
+  // renders the page once the trip is loaded; `me` is my membership
   children: (trip: TripDetail, me: TripMember, reloadTrip: () => void) => ReactNode;
 }
 
-/** loads the trip from the url and shows the trip header around a page */
+// loads the trip from the url and shows the trip header around a page
 export function TripPage({ children }: TripPageProps) {
   const { tripId } = useParams();
   const { user } = useAuth();
