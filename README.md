@@ -89,7 +89,7 @@ Department of Informatics, Institut Teknologi Sepuluh Nopember.
 | 🛡️ | Per-trip roles: Owner / Editor / Viewer enforced by a guard (403) | ✅ Done |
 | 🤝 | Invite by email, guest participants, change roles, remove members or leave | ✅ Done |
 | 🔗 | A guest who signs up later takes over their guest spot, with no duplicate member | ✅ Done |
-| 🗓️ | Day-by-day itinerary with estimated costs | ⏳ Planned |
+| 🗓️ | Day-by-day itinerary: flights and check-ins from the plan, activities with time, place and cost, clash warnings, print/PDF and calendar (.ics) export | ✅ Done |
 | 🧭 | Travel plan: transport legs, accommodations, and food/activity/souvenir plans, with price source labels ready for provider APIs | ✅ Done |
 | 🌍 | City search for origin, destination and accommodation: about 135,000 cities of the world with their province and country | ✅ Done |
 | 💰 | Budget per person (at least the planned cost), contributions, personal and shared expenses with receipts | ✅ Done |
@@ -126,6 +126,7 @@ avelora-mvp/
 │   │   ├── invitations/     invite by email, accept, decline
 │   │   ├── planning/        transport, accommodation, spending plans, budget per person
 │   │   ├── places/          city and country search (GeoNames data, in memory)
+│   │   ├── itinerary/       day-by-day schedule built from the plan, .ics export
 │   │   ├── finance/         expenses, shares, contributions, summary, settlement
 │   │   ├── mail/            email sending
 │   │   └── common/          guards, decorators, pagination, upload rules
@@ -232,10 +233,12 @@ All endpoints are under `/api` and need `Authorization: Bearer <access token>` u
 | `POST` | `/trips/:tripId/plan/stays` | Add an accommodation: check-in, check-out, rooms, price per room per night (Owner, Editor) |
 | `PATCH` | `/trips/:tripId/plan/stays/:id` | Change an accommodation (Owner, Editor) |
 | `DELETE` | `/trips/:tripId/plan/stays/:id` | Remove an accommodation (Owner, Editor) |
-| `POST` | `/trips/:tripId/plan/spending` | Plan food, an activity, souvenirs or other spending, priced `PER_PERSON` or `PER_GROUP` (Owner, Editor) |
+| `POST` | `/trips/:tripId/plan/spending` | Plan food, an activity, souvenirs or other spending, priced `PER_PERSON` or `PER_GROUP`; with a day, start and end time and place it is on the itinerary (Owner, Editor) |
 | `PATCH` | `/trips/:tripId/plan/spending/:id` | Change a spending plan (Owner, Editor) |
 | `DELETE` | `/trips/:tripId/plan/spending/:id` | Remove a spending plan (Owner, Editor) |
 | `PATCH` | `/trips/:tripId/budget` | Set the budget per person; refused (`400`) below the planned cost per person (Owner, Editor) |
+| `GET` | `/trips/:tripId/itinerary` | Day-by-day schedule: transport, check-in/out, activities, where you sleep, clash flags, spending per day |
+| `GET` | `/trips/:tripId/itinerary/calendar` | The itinerary as an `.ics` calendar file |
 | `GET` | `/trips/:tripId/finance` | Totals, per-person flexible budget left, cost, paid, balance, and settle-up transfers |
 
 More endpoints are added with each phase of the [roadmap](#roadmap).
@@ -370,6 +373,9 @@ erDiagram
         enum category "FOOD ACTIVITY SOUVENIR OTHER"
         string title
         date date
+        string startTime
+        string endTime
+        string place
         int price
         enum pricing "PER_PERSON PER_GROUP"
     }
@@ -419,6 +425,21 @@ so only food, activities, souvenirs and the rest come out of it, both in the pla
 If the plan grows later, the plan is saved and flagged so the budget can be raised. The calculation is
 in `backend/src/planning/planning.math.ts`.
 
+**How the itinerary is built.** The itinerary is not a second copy of the plan: it is read from it.
+Each transport leg sits on its departure day at its departure time, each stay adds a check-in and a
+check-out line and a "tonight" note for every night, and each planned activity with a day sits on that
+day. Every day between the trip's start and end dates is listed, even empty ones; anything planned
+outside those dates gets its own day, marked as outside the trip. Within a day, check-out comes first,
+then everything with a time in time order, then untimed activities, then check-in. Two entries whose
+times overlap are both flagged. Because activities are planned spending, their cost per person is the
+same number on the itinerary, the plan and the budget. The logic is a pure function in
+`backend/src/itinerary/itinerary.builder.ts`.
+
+**Itinerary export.** *Print / Save as PDF* opens a plain document view of the itinerary for the
+browser's print dialog. *Add to calendar* downloads an `.ics` file (RFC 5545) that Google Calendar,
+Outlook and Apple Calendar import: one event per transport leg and activity, one all-day event per
+stay. Times are written as floating local times, so 09:00 stays 09:00 wherever the traveller is.
+
 **City search.** Origin, destination and accommodation fields suggest places as you type: about 135,000
 cities and towns of the world with a population of 1,000 or more, with their province and country,
 plus every country for a trip's destination. The data ships with the API (the `all-the-cities` package
@@ -448,7 +469,7 @@ Contributions are tracked separately and don't change balances. The calculations
 - [x] **Phase 2 · Trips**: CRUD, status, search, filter, pagination, cover upload, role guard, trip workspace UI
 - [x] **Phase 3 · Collaboration**: members, guests, email invitations, roles, guest-to-account linking
 - [x] **Phase 4a · Travel planning**: transport legs, accommodations, spending plans, city search, budget per person
-- [ ] **Phase 4b · Itinerary**: daily schedule
+- [x] **Phase 4b · Itinerary**: daily schedule, activities, clash warnings, print/PDF and calendar export
 - [x] **Phase 5 · Finance**: budgets, contributions, shared expenses, receipts, settlement
 - [ ] **Phase 6 · Testing**: end-to-end coverage of every module
 - [ ] **Later**: checklist and notes, PDF export, voting, AI recommendations, multiple currencies
