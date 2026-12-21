@@ -6,6 +6,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { Field } from '../components/Field';
 import { validateEmail, validateName, validatePassword } from '../lib/validation';
 
+/** sign-up form with live validation */
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -20,12 +21,15 @@ export function RegisterPage() {
     password: validatePassword(form.password),
     confirm: form.confirm === form.password ? null : 'Passwords do not match',
   };
+  // a field error, shown only after the field was touched or the form submitted
   const shown = (key: keyof typeof errors) => (touched ? errors[key] : null);
 
+  // updates one form field
   function update(key: keyof typeof form) {
     return (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
   }
 
+  // validates everything, then creates the account
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);

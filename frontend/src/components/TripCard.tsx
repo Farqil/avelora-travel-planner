@@ -1,12 +1,17 @@
 import { Link } from 'react-router';
-import { formatDateRange, ROLE_LABEL } from '../lib/format';
+import { cityOf, formatDateRange, ROLE_LABEL } from '../lib/format';
 import type { TripListItem } from '../lib/types';
 import { StatusBadge } from './StatusBadge';
 import { TripCover } from './TripCover';
 
+/** a trip in the grid: cover, status, dates and members */
 export function TripCard({ trip }: { trip: TripListItem }) {
   const dates = formatDateRange(trip.startDate, trip.endDate);
-  const route = [trip.origin, trip.destination].filter(Boolean).join(' → ');
+  // both ends: city names only ("Surabaya → Lombok"); one end: shown in full
+  const route =
+    trip.origin && trip.destination
+      ? `${cityOf(trip.origin)} → ${cityOf(trip.destination)}`
+      : (trip.origin ?? trip.destination ?? '');
 
   return (
     <Link className="trip-card" to={`/trips/${trip.id}`}>

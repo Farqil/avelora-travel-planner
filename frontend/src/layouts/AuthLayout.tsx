@@ -2,7 +2,7 @@ import { Outlet } from 'react-router';
 import { Arches } from '../components/Arches';
 import { Logo } from '../components/Logo';
 
-/** Login and register: navy brand panel on the left, paper form on the right. */
+/** login and register: navy brand panel on the left, paper form on the right. */
 export function AuthLayout() {
   return (
     <div className="auth">

@@ -1,39 +1,58 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 
+/** what useApi() returns */
 interface ApiState<T> {
   data: T | undefined;
   error: unknown;
   loading: boolean;
-  /** Fetch again, e.g. after a change. */
+  // fetch again, e.g. after a change
   reload: () => void;
-  /** Replace the data locally, e.g. with the response of an update. */
+  // replace the data locally, e.g. with an update's response
   setData: (data: T) => void;
 }
 
+/** a response tagged with the request it belongs to */
 interface Result<T> {
-  /** Which request this result belongs to. */
   key: string;
   data: T | undefined;
   error: unknown;
 }
 
-/**
- * Loads `path` from the API and reloads whenever it changes. Pass null to load nothing.
- * - The previous data stays visible while the next request runs (no flicker when filtering).
- * - A response that arrives after a newer request started is ignored, so fast typing in a
- *   search box can't show stale results.
- */
+// last response per path, shown instantly while a fresh copy loads
+const cache = new Map<string, unknown>();
+const CACHE_SIZE = 60;
+
+/** forgets every cached response, e.g. on logout */
+export function clearApiCache(): void {
+  cache.clear();
+}
+
+// remembers a response, dropping the oldest when full
+function remember(path: string, data: unknown): void {
+  cache.delete(path);
+  cache.set(path, data);
+  if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
+}
+
+/** loads a path from the api; keeps old data visible and ignores late responses */
 export function useApi<T>(path: string | null): ApiState<T> {
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState<Result<T>>();
+  // start from the cached copy, if any: no blank screen while it reloads
+  const [result, setResult] = useState<Result<T> | undefined>(() =>
+    path !== null && cache.has(path) ? { key: `0:${path}`, data: cache.get(path) as T, error: null } : undefined,
+  );
   const key = path === null ? null : `${version}:${path}`;
 
   useEffect(() => {
     if (path === null || key === null) return;
+    // flipped by the cleanup, so an outdated response is dropped
     let current = true;
     api<T>(path)
-      .then((data) => current && setResult({ key, data, error: null }))
+      .then((data) => {
+        remember(path, data);
+        if (current) setResult({ key, data, error: null });
+      })
       .catch((error: unknown) => current && setResult((prev) => ({ key, data: prev?.data, error })));
     return () => {
       current = false;
@@ -42,12 +61,18 @@ export function useApi<T>(path: string | null): ApiState<T> {
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const setData = useCallback(
-    (data: T) => setResult((prev) => ({ key: prev?.key ?? '', data, error: null })),
-    [],
+    (data: T) => {
+      if (path !== null) remember(path, data);
+      setResult((prev) => ({ key: prev?.key ?? '', data, error: null }));
+    },
+    [path],
   );
 
+  // the matching response, else a cached copy for this path, else the previous data
+  const fresh = result?.key === key;
+  const cached = path !== null && cache.has(path) ? (cache.get(path) as T) : undefined;
   return {
-    data: result?.data,
+    data: fresh ? result.data : (cached ?? result?.data),
     error: result?.key === key ? result.error : null,
     loading: key !== null && result?.key !== key,
     reload,

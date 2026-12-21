@@ -8,7 +8,7 @@ import { api } from '../lib/api';
 import type { User } from '../lib/types';
 import { validateAvatar, validateName, validatePhone } from '../lib/validation';
 
-/** Profile (AR-03): personal details, photo upload and the unique user ID (AR-04). */
+/** profile (ar-03): personal details, photo upload and the unique user id (ar-04). */
 export function ProfilePage() {
   const { user, setUser } = useAuth();
   if (!user) return null;
@@ -39,12 +39,14 @@ export function ProfilePage() {
   );
 }
 
+/** shows the avatar and uploads a new one */
 function AvatarCard({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<unknown>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // checks the picked image, then uploads it
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ''; // lets the same file be picked again after an error
@@ -85,6 +87,7 @@ function AvatarCard({ user, onChange }: { user: User; onChange: (user: User) => 
   );
 }
 
+/** name, phone and home city */
 function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const [form, setForm] = useState({
     name: user.name,
@@ -97,6 +100,7 @@ function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) =>
 
   const errors = { name: validateName(form.name), phone: validatePhone(form.phone) };
 
+  // updates one form field
   function update(key: keyof typeof form) {
     return (e: ChangeEvent<HTMLInputElement>) => {
       setSaved(false);
@@ -104,13 +108,14 @@ function DetailsForm({ user, onChange }: { user: User; onChange: (user: User) =>
     };
   }
 
+  // validates, then saves the profile
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (errors.name || errors.phone) return;
     setBusy(true);
     setError(null);
     try {
-      // Empty optional fields are left out instead of being sent as "".
+      // empty optional fields are left out instead of being sent as "".
       const body: Record<string, string> = { name: form.name.trim() };
       if (form.phone) body.phone = form.phone;
       if (form.homeCity.trim()) body.homeCity = form.homeCity.trim();

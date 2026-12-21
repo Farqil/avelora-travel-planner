@@ -3,10 +3,11 @@ interface PaginationProps {
   totalPages: number;
   total: number;
   onChange: (page: number) => void;
-  /** What is counted, singular and plural. */
+  /** what is counted, singular and plural. */
   noun?: [string, string];
 }
 
+/** previous / next buttons and "page x of y" */
 export function Pagination({ page, totalPages, total, onChange, noun = ['trip', 'trips'] }: PaginationProps) {
   if (total === 0) return null;
   return (

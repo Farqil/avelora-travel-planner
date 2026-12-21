@@ -4,7 +4,7 @@ interface AvatarProps {
   size?: number;
 }
 
-/** Profile photo, or the person's initials when there is none. */
+/** profile photo, or the person's initials when there is none. */
 export function Avatar({ name, url, size = 36 }: AvatarProps) {
   const initials = name
     .split(/\s+/)

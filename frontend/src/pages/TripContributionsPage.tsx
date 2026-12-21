@@ -10,17 +10,19 @@ import type { Contribution, TripDetail, TripMember } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
-/** Contributions tab (AR-36): money each traveller prepared or deposited for the trip. */
+/** contributions tab (ar-36): money each traveller prepared or deposited for the trip. */
 export function TripContributionsPage() {
   return <TripPage>{(trip, me) => <ContributionsBody trip={trip} me={me} />}</TripPage>;
 }
 
+/** the contributions page once the trip is loaded */
 function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const { user } = useAuth();
   const { data, error, reload } = useApi<Contribution[]>(`/trips/${trip.id}/contributions`);
   const action = useAction();
   const total = data?.reduce((sum, c) => sum + c.amount, 0) ?? 0;
 
+  // deletes a contribution after confirming
   async function remove(contribution: Contribution) {
     if (!window.confirm('Delete this contribution?')) return;
     if (await action.run(() => api(`/trips/${trip.id}/contributions/${contribution.id}`, { method: 'DELETE' }))) {
@@ -92,6 +94,7 @@ function ContributionsBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
+/** form to record money someone prepared */
 function AddContributionCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMember; onAdded: () => void }) {
   const canEdit = me.role !== 'VIEWER';
   const [memberId, setMemberId] = useState(me.id);
@@ -100,6 +103,7 @@ function AddContributionCard({ trip, me, onAdded }: { trip: TripDetail; me: Trip
   const [note, setNote] = useState('');
   const action = useAction();
 
+  // saves the contribution and clears the form
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const ok = await action.run(() =>

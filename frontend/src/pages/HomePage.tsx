@@ -8,7 +8,7 @@ import { TRIP_STATUSES } from '../lib/types';
 import type { Paginated, TripListItem, TripStats } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
-/** Home (AR-06): greeting, trip counts per status and the next trips. */
+/** home (ar-06): greeting, trip counts per status and the next trips. */
 export function HomePage() {
   const { user } = useAuth();
   const stats = useApi<TripStats>('/trips/stats');
@@ -104,6 +104,7 @@ export function HomePage() {
   );
 }
 
+/** "good morning" etc. by the local hour */
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 11) return 'Good morning';

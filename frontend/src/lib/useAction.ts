@@ -1,13 +1,11 @@
 import { useCallback, useState } from 'react';
 
-/**
- * State for a button that calls the API: `busy` while it runs, `error` if it failed.
- * Usage: const save = useAction(); ... onClick={() => save.run(() => api(...))}
- */
+/** busy and error state for a button that calls the api */
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  // runs the action; true when it worked
   const run = useCallback(async (action: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
     setError(null);

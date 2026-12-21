@@ -20,11 +20,13 @@ import { TripMembersPage } from './pages/TripMembersPage';
 import { TripPlanningPage } from './pages/TripPlanningPage';
 import { TripsPage } from './pages/TripsPage';
 
+/** every page of the app and who may open it */
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* login and register: only when logged out */}
           <Route element={<GuestOnly />}>
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<LoginPage />} />
@@ -32,6 +34,7 @@ export default function App() {
             </Route>
           </Route>
 
+          {/* everything else: only when logged in, inside the sidebar layout */}
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
@@ -48,10 +51,11 @@ export default function App() {
               <Route path="/invitations" element={<InvitationsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
-            {/* A plain document without the app's sidebar, made for printing or saving as PDF. */}
+            {/* a plain document without the sidebar, for printing or saving as pdf */}
             <Route path="/trips/:tripId/itinerary/print" element={<TripItineraryPrintPage />} />
           </Route>
 
+          {/* any other url */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

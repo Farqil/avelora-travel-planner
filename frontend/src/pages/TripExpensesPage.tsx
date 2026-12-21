@@ -16,13 +16,14 @@ import { useApi } from '../lib/useApi';
 const PAGE_SIZE = 10;
 const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
-/** Expenses tab (AR-37 to AR-39): record spending, split shared costs, attach receipts. */
+/** expenses tab (ar-37 to ar-39): record spending, split shared costs, attach receipts. */
 export function TripExpensesPage() {
   return <TripPage>{(trip, me) => <ExpensesBody trip={trip} me={me} />}</TripPage>;
 }
 
+/** the expenses page once the trip is loaded */
 function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
-  // Filters live in the URL, like on My Trips.
+  // filters live in the url, like on my trips.
   const [params, setParams] = useSearchParams();
   const filters = {
     search: params.get('search') ?? '',
@@ -32,6 +33,7 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   };
   const page = Number(params.get('page') ?? 1);
 
+  // changes filters in the url, back to page 1
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -50,7 +52,7 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
     <div className="stack-lg">
       <AddExpenseCard trip={trip} me={me} onAdded={reload} />
       <div className="stack">
-        <div className="toolbar" role="search" style={{ gridTemplateColumns: 'minmax(160px, 2fr) repeat(3, minmax(120px, 1fr))' }}>
+        <div className="toolbar toolbar-4" role="search">
           <Field
             label="Search"
             type="search"
@@ -131,13 +133,15 @@ function ExpensesBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
+/** one expense with its split, receipt and actions */
 function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMember; onChange: () => void }) {
   const { user } = useAuth();
   const action = useAction();
   const fileInput = useRef<HTMLInputElement>(null);
-  // Mirrors finance.rules.ts: editors and owners manage everything, viewers what they recorded.
+  // mirrors finance.rules.ts: editors manage all, viewers their own
   const canManage = me.role !== 'VIEWER' || expense.createdById === user?.id;
 
+  // deletes the expense after confirming
   async function remove() {
     if (!window.confirm(`Delete "${expense.title}"?`)) return;
     if (await action.run(() => api(`/trips/${expense.tripId}/expenses/${expense.id}`, { method: 'DELETE' }))) {
@@ -145,6 +149,7 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
     }
   }
 
+  // attaches a receipt photo or pdf
   async function uploadReceipt(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -207,7 +212,7 @@ function ExpenseRow({ expense, me, onChange }: { expense: Expense; me: TripMembe
   );
 }
 
-/** New expense form. Viewers can only record what they paid themselves, so "Paid by" is fixed for them. */
+/** new expense form; viewers can only record what they paid */
 function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMember; onAdded: () => void }) {
   const canEdit = me.role !== 'VIEWER';
   const everyone = trip.members.map((m) => m.id);
@@ -222,10 +227,12 @@ function AddExpenseCard({ trip, me, onAdded }: { trip: TripDetail; me: TripMembe
 
   const perPerson = type === 'SHARED' && participantIds.length > 0 ? Math.floor(Number(amount || 0) / participantIds.length) : 0;
 
+  // adds or removes someone from the split
   function toggle(id: string) {
     setParticipantIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   }
 
+  // saves the expense and resets the form
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const ok = await action.run(() =>

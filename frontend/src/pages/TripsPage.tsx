@@ -11,11 +11,7 @@ import { useApi } from '../lib/useApi';
 
 const PAGE_SIZE = 9;
 
-/**
- * My Trips (AR-07): search, filter, sort and paginate.
- * Filters live in the URL (?search=bali&status=PLANNING&page=2), so they survive a reload,
- * work with the back button and can be shared as a link.
- */
+/** my trips: search, filters, sort and pages, kept in the url */
 export function TripsPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get('search') ?? '';
@@ -25,18 +21,19 @@ export function TripsPage() {
   const sort = params.get('sort') ?? 'newest';
   const page = Number(params.get('page') ?? 1);
 
-  // The search box updates the URL 300 ms after the user stops typing, not on every key.
+  // the search box updates the url 300 ms after the user stops typing, not on every key.
   const [searchInput, setSearchInput] = useState(search);
   const searchTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(searchTimer.current), []);
 
+  // search text goes to the url after a short pause
   function handleSearchChange(value: string) {
     setSearchInput(value);
     window.clearTimeout(searchTimer.current);
     searchTimer.current = window.setTimeout(() => update({ search: value.trim() }), 300);
   }
 
-  /** Changes some filters; any filter change goes back to page 1. */
+  /** changes some filters; any filter change goes back to page 1. */
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {

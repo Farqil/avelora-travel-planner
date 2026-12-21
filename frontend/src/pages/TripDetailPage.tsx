@@ -10,8 +10,9 @@ import { TRIP_STATUSES } from '../lib/types';
 import type { TripDetail, TripStatus } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { validateImage } from '../lib/validation';
+import { Loading } from '../components/Loading';
 
-/** Trip detail / workspace (AR-12). What you can do depends on your role. */
+/** trip detail / workspace (ar-12). what you can do depends on your role. */
 export function TripDetailPage() {
   const { tripId } = useParams();
   const { data: trip, error, setData } = useApi<TripDetail>(`/trips/${tripId}`);
@@ -26,7 +27,7 @@ export function TripDetailPage() {
       </div>
     );
   }
-  if (!trip) return <p className="muted">Loading…</p>;
+  if (!trip) return <Loading />;
 
   const canEdit = trip.myRole !== 'VIEWER';
   const isOwner = trip.myRole === 'OWNER';
@@ -47,15 +48,9 @@ export function TripDetailPage() {
               )}
             </div>
             <div className="route">
-              <div>
-                <p className="eyebrow" style={{ justifyContent: 'center' }}>From</p>
-                <span className="place">{trip.origin ?? '—'}</span>
-              </div>
+              <RoutePlace label="From" value={trip.origin} />
               <span className="line" aria-hidden="true">✦</span>
-              <div>
-                <p className="eyebrow" style={{ justifyContent: 'center' }}>To</p>
-                <span className="place">{trip.destination ?? '—'}</span>
-              </div>
+              <RoutePlace label="To" value={trip.destination} />
             </div>
             <hr className="double-rule" style={{ margin: '22px 0' }} />
             <dl className="definition">
@@ -123,11 +118,12 @@ export function TripDetailPage() {
   );
 }
 
-/** Quick status change for owners and editors (AR-11). */
+/** quick status change for owners and editors (ar-11). */
 function StatusCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: TripDetail) => void }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
+  // changes the trip status from the quick buttons
   async function setStatus(status: TripStatus) {
     setBusy(true);
     setError(null);
@@ -164,13 +160,14 @@ function StatusCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Tri
   );
 }
 
-/** Cover photo upload for owners and editors: JPG/PNG/WEBP up to 5 MB. */
+/** cover photo upload for owners and editors: jpg/png/webp up to 5 mb. */
 function CoverCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: TripDetail) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<unknown>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // checks the picked image, then uploads the cover
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -214,7 +211,7 @@ function CoverCard({ trip, onChange }: { trip: TripDetail; onChange: (trip: Trip
   );
 }
 
-/** Deleting a trip (owner only, AR-10). The title must be typed to confirm. */
+/** deleting a trip (owner only, ar-10). the title must be typed to confirm. */
 function DangerZone({ trip }: { trip: TripDetail }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -222,6 +219,7 @@ function DangerZone({ trip }: { trip: TripDetail }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
+  // deletes the trip after typing its title, then goes back to the list
   async function handleDelete() {
     setBusy(true);
     setError(null);
@@ -273,5 +271,19 @@ function DangerZone({ trip }: { trip: TripDetail }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** one end of the route: the city large, its province and country small underneath */
+function RoutePlace({ label, value }: { label: string; value: string | null }) {
+  const [city, ...rest] = (value ?? '—').split(',').map((part) => part.trim());
+  return (
+    <div>
+      <p className="eyebrow" style={{ justifyContent: 'center' }}>
+        {label}
+      </p>
+      <span className="place">{city}</span>
+      {rest.length > 0 && <span className="place-area">{rest.join(', ')}</span>}
+    </div>
   );
 }

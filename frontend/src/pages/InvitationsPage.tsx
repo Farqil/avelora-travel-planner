@@ -7,7 +7,7 @@ import type { MyInvitation } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
-/** Invitations sent to my email (AR-13, UR-05). Accepting opens the trip. */
+/** invitations sent to my email (ar-13, ur-05). accepting opens the trip. */
 export function InvitationsPage() {
   const { data, error, reload } = useApi<MyInvitation[]>('/invitations');
 
@@ -41,17 +41,20 @@ export function InvitationsPage() {
   );
 }
 
+/** one invitation with accept and decline */
 function InvitationCard({ invitation, onDeclined }: { invitation: MyInvitation; onDeclined: () => void }) {
   const navigate = useNavigate();
   const action = useAction();
   const { trip } = invitation;
   const details = [trip.destination, formatDateRange(trip.startDate, trip.endDate)].filter(Boolean).join(' · ');
 
+  // joins the trip and opens it
   async function accept() {
     const ok = await action.run(() => api(`/invitations/${invitation.id}/accept`, { method: 'POST' }));
     if (ok) navigate(`/trips/${invitation.tripId}`);
   }
 
+  // says no; the card disappears
   async function decline() {
     const ok = await action.run(() => api(`/invitations/${invitation.id}/decline`, { method: 'POST' }));
     if (ok) onDeclined();

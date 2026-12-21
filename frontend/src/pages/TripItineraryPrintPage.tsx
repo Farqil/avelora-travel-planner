@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { Loading } from '../components/Loading';
 import { CATEGORY_LABEL, formatDate, formatDateRange, formatDay, rupiah, today } from '../lib/format';
 import { entryHeading, entryLine, entryTime } from '../lib/itinerary';
 import type { Itinerary } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
-/**
- * The itinerary as a document (AR-31, UR-25): plain and printable, without the app around it.
- * "Print / Save as PDF" opens the browser's print dialog, where "Save as PDF" makes the file.
- */
+/** the itinerary as a printable document (save as pdf from the print dialog) */
 export function TripItineraryPrintPage() {
   const { tripId } = useParams();
   const { data, error } = useApi<Itinerary>(`/trips/${tripId}/itinerary`);
@@ -22,7 +20,13 @@ export function TripItineraryPrintPage() {
       </div>
     );
   }
-  if (!data) return <p className="print-doc muted">Loading…</p>;
+  if (!data) {
+    return (
+      <div className="print-doc">
+        <Loading />
+      </div>
+    );
+  }
   const { trip, days, unscheduled } = data;
   const subtitle = [
     trip.destination,

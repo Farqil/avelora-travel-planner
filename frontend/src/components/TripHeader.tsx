@@ -4,7 +4,7 @@ import type { TripDetail } from '../lib/types';
 import { StatusBadge } from './StatusBadge';
 import { TripCover } from './TripCover';
 
-/** Trip workspace sections from the requirements. */
+/** trip workspace sections from the requirements. */
 const TABS = [
   { label: 'Overview', path: '' },
   { label: 'Itinerary', path: '/itinerary' },
@@ -15,7 +15,7 @@ const TABS = [
   { label: 'Members', path: '/members' },
 ];
 
-/** Back link, cover banner and section tabs shared by every page of a trip. */
+/** back link, cover banner and section tabs shared by every page of a trip. */
 export function TripHeader({ trip }: { trip: TripDetail }) {
   return (
     <>

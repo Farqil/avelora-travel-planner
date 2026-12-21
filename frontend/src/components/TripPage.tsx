@@ -5,13 +5,14 @@ import type { TripDetail, TripMember } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { ErrorAlert } from './ErrorAlert';
 import { TripHeader } from './TripHeader';
+import { Loading } from './Loading';
 
 interface TripPageProps {
-  /** Renders the page body once the trip is loaded. `me` is the logged-in user's membership. */
+  /** renders the page once the trip is loaded; `me` is my membership */
   children: (trip: TripDetail, me: TripMember, reloadTrip: () => void) => ReactNode;
 }
 
-/** Loads the trip from the URL, shows loading/error states and the trip header around a section page. */
+/** loads the trip from the url and shows the trip header around a page */
 export function TripPage({ children }: TripPageProps) {
   const { tripId } = useParams();
   const { user } = useAuth();
@@ -28,7 +29,7 @@ export function TripPage({ children }: TripPageProps) {
     );
   }
   const me = trip?.members.find((m) => m.userId === user?.id);
-  if (!trip || !me) return <p className="muted">Loading…</p>;
+  if (!trip || !me) return <Loading />;
 
   return (
     <>

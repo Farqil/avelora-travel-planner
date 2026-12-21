@@ -11,16 +11,14 @@ import { ROLE_LABEL } from '../lib/format';
 import type { TripDetail, TripInvitation, TripMember, TripRole } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
+import { Loading } from '../components/Loading';
 
 const ROLE_OPTIONS = [
   { value: 'EDITOR', label: 'Editor — can edit the plan and invite' },
   { value: 'VIEWER', label: 'Viewer — can only look' },
 ];
 
-/**
- * Members tab (AR-13 to AR-16): everyone on the trip, invitations and guests.
- * The API enforces every rule; this page only hides buttons you are not allowed to use.
- */
+/** members tab: travellers, invitations and guests */
 export function TripMembersPage() {
   const { tripId } = useParams();
   const { data: trip, error, reload } = useApi<TripDetail>(`/trips/${tripId}`);
@@ -37,9 +35,9 @@ export function TripMembersPage() {
       </div>
     );
   }
-  if (!trip) return <p className="muted">Loading…</p>;
+  if (!trip) return <Loading />;
 
-  // A guest can be claimed by one open invitation at a time.
+  // a guest can be claimed by one open invitation at a time.
   const invitedGuestIds = new Set(invitations.data?.map((i) => i.guestMemberId));
   const claimableGuests = trip.members.filter((m) => m.isGuest && !invitedGuestIds.has(m.id));
 
@@ -73,7 +71,7 @@ export function TripMembersPage() {
   );
 }
 
-/** Everyone on the trip, with the actions the current user may take on each person. */
+/** everyone on the trip, with the actions the current user may take on each person. */
 function MembersCard({
   trip,
   onChange,
@@ -88,6 +86,7 @@ function MembersCard({
   const action = useAction();
   const isOwner = trip.myRole === 'OWNER';
 
+  // owner gives another role
   async function changeRole(member: TripMember, role: TripRole) {
     const ok = await action.run(() =>
       api(`/trips/${trip.id}/members/${member.id}`, { method: 'PATCH', body: { role } }),
@@ -95,6 +94,7 @@ function MembersCard({
     if (ok) onChange();
   }
 
+  // removes a member, or leaves the trip
   async function remove(member: TripMember) {
     const leaving = member.userId === user?.id;
     const question = leaving
@@ -112,7 +112,7 @@ function MembersCard({
     }
   }
 
-  /** Mirrors the API's rules in MembersService.remove. */
+  /** mirrors the api's rules in membersservice.remove. */
   function canRemove(member: TripMember): boolean {
     if (member.role === 'OWNER') return false;
     if (member.userId === user?.id) return true; // leave
@@ -175,7 +175,7 @@ function MembersCard({
   );
 }
 
-/** Invite by email (AR-13). Picking a guest makes the invitation claim that guest (AR-52). */
+/** invite by email, optionally claiming a guest (ar-13, ar-52) */
 function InviteCard({
   tripId,
   guests,
@@ -191,6 +191,7 @@ function InviteCard({
   const [sentTo, setSentTo] = useState<string | null>(null);
   const action = useAction();
 
+  // sends the form
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSentTo(null);
@@ -251,11 +252,12 @@ function InviteCard({
   );
 }
 
-/** A participant without an account (AR-14), e.g. a friend who won't use the app. */
+/** a participant without an account (ar-14), e.g. a friend who won't use the app. */
 function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void }) {
   const [name, setName] = useState('');
   const action = useAction();
 
+  // sends the form
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const ok = await action.run(() =>
@@ -285,7 +287,7 @@ function AddGuestCard({ tripId, onAdded }: { tripId: string; onAdded: () => void
   );
 }
 
-/** Invitations nobody has answered yet; owners and editors can withdraw them. */
+/** invitations nobody has answered yet; owners and editors can withdraw them. */
 function PendingInvitationsCard({
   tripId,
   invitations,
@@ -297,6 +299,7 @@ function PendingInvitationsCard({
 }) {
   const action = useAction();
 
+  // withdraws an open invitation
   async function cancel(invitation: TripInvitation) {
     const ok = await action.run(() =>
       api(`/trips/${tripId}/invitations/${invitation.id}`, { method: 'DELETE' }),
@@ -336,6 +339,7 @@ function PendingInvitationsCard({
   );
 }
 
+/** what each role may do */
 function RolesCard() {
   return (
     <section className="card card-open">

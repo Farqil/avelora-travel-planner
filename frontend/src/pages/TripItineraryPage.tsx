@@ -9,50 +9,51 @@ import { entryKind, entryLine, entryTime, entryTitle } from '../lib/itinerary';
 import type { Itinerary, ItineraryDay, ItineraryEntry, SpendingPlan, TripDetail, TripMember, TripPlan } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
+import { Loading } from '../components/Loading';
 
 const FORM_ID = 'activity-form';
 
-/**
- * Itinerary tab (AR-27 to AR-31): the trip day by day. Flights and stays come from Planning;
- * activities are added here or on Planning (they are the same planned spending), with a day,
- * a time, a place and an estimated cost. Owners and editors change it; everyone can read,
- * print it as a PDF or add it to their calendar.
- */
+/** itinerary tab: the trip day by day, printable and exportable to a calendar */
 export function TripItineraryPage() {
   return <TripPage>{(trip, me) => <ItineraryBody trip={trip} me={me} />}</TripPage>;
 }
 
+/** the itinerary once the trip is loaded */
 function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const plan = useApi<TripPlan>(`/trips/${trip.id}/plan`);
   const canEdit = me.role !== 'VIEWER';
   const [editing, setEditing] = useState<SpendingPlan | null>(null);
   const [newDate, setNewDate] = useState('');
-  // A new key after each save or "Add" press gives a fresh form.
+  // a new key after each save or "add" press gives a fresh form.
   const [formVersion, setFormVersion] = useState(0);
   const action = useAction();
   const download = useAction();
 
   const error = itinerary.error ?? plan.error;
   if (error) return <ErrorAlert error={error} />;
-  if (!itinerary.data || !plan.data) return <p className="muted">Loading…</p>;
+  if (!itinerary.data || !plan.data) return <Loading />;
   const { days, unscheduled } = itinerary.data;
   const spending = plan.data.spending;
   const activityCount = spending.length;
 
+  // scrolls the activity form into view
   function showForm() {
     requestAnimationFrame(() => document.getElementById(FORM_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
+  // opens an empty form for the given day
   function startAdd(date: string) {
     setEditing(null);
     setNewDate(date);
     setFormVersion((v) => v + 1);
     showForm();
   }
+  // opens the form with an activity to edit
   function startEdit(sourceId: string) {
     setEditing(spending.find((item) => item.id === sourceId) ?? null);
     showForm();
   }
+  // takes the new plan and reloads the days
   function saved(next: TripPlan) {
     plan.setData(next);
     itinerary.reload();
@@ -60,12 +61,14 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
     setNewDate('');
     setFormVersion((v) => v + 1);
   }
+  // removes an activity from the plan
   async function remove(entry: ItineraryEntry) {
     if (!window.confirm(`Remove "${entry.title}" from the plan?`)) return;
     await action.run(async () => {
       saved(await api<TripPlan>(`/trips/${trip.id}/plan/spending/${entry.sourceId}`, { method: 'DELETE' }));
     });
   }
+  // downloads the .ics file through a temporary link
   async function downloadCalendar() {
     await download.run(async () => {
       const { blob, fileName } = await apiDownload(`/trips/${trip.id}/itinerary/calendar`);
@@ -187,6 +190,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
+/** one number in the stats row */
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="stat">
@@ -198,6 +202,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** one day: its timeline, spending and where the group sleeps */
 function DayCard({
   tripId,
   day,

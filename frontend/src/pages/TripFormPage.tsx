@@ -9,6 +9,7 @@ import { formatDuration, STATUS_LABEL } from '../lib/format';
 import { TRIP_STATUSES } from '../lib/types';
 import type { TripDetail, TripStatus } from '../lib/types';
 import { useApi } from '../lib/useApi';
+import { Loading } from '../components/Loading';
 
 interface TripForm {
   title: string;
@@ -30,17 +31,18 @@ const EMPTY: TripForm = {
   status: 'DRAFT',
 };
 
-/** /trips/new and /trips/:tripId/edit share this page (AR-08, AR-09, AR-19 to AR-21). */
+/** /trips/new and /trips/:tripid/edit share this page (ar-08, ar-09, ar-19 to ar-21). */
 export function TripFormPage() {
   const { tripId } = useParams();
   const existing = useApi<TripDetail>(tripId ? `/trips/${tripId}` : null);
 
   if (tripId && !existing.data) {
-    return existing.error ? <ErrorAlert error={existing.error} /> : <p className="muted">Loading…</p>;
+    return existing.error ? <ErrorAlert error={existing.error} /> : <Loading />;
   }
   return <TripFormInner trip={existing.data} />;
 }
 
+/** the create/edit form, filled from the trip when editing */
 function TripFormInner({ trip }: { trip?: TripDetail }) {
   const navigate = useNavigate();
   const [form, setForm] = useState<TripForm>(
@@ -69,17 +71,19 @@ function TripFormInner({ trip }: { trip?: TripDetail }) {
   };
   const duration = errors.endDate ? null : formatDuration(form.startDate || null, form.endDate || null);
 
+  // updates one form field
   function update(key: keyof TripForm) {
     return (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setForm({ ...form, [key]: e.target.value });
   }
 
+  // checks the dates, then creates or updates the trip
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
     if (errors.title || errors.endDate) return;
 
-    // Empty optional fields: left out when creating, sent as null when editing (to clear them).
+    // empty optional fields: left out when creating, sent as null when editing (to clear them).
     const blank = trip ? null : undefined;
     const body = {
       title: form.title.trim(),

@@ -5,19 +5,18 @@ import { CATEGORY_LABEL, rupiah } from '../lib/format';
 import { EXPENSE_CATEGORIES } from '../lib/types';
 import type { FinanceSummary, MemberMoney, TripDetail, TripMember } from '../lib/types';
 import { useApi } from '../lib/useApi';
+import { Loading } from '../components/Loading';
 
-/**
- * Budget tab (AR-34, AR-35, AR-40, AR-41): the budget per person against the plan and the real
- * spending, who paid what, and who pays whom to settle up. The budget itself is set on Planning.
- */
+/** budget tab: budget vs plan vs real spending, and who pays whom */
 export function TripBudgetPage() {
   return <TripPage>{(trip, me) => <BudgetBody trip={trip} me={me} />}</TripPage>;
 }
 
+/** the budget page once the trip is loaded */
 function BudgetBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const { data, error } = useApi<FinanceSummary>(`/trips/${trip.id}/finance`);
   if (error) return <ErrorAlert error={error} />;
-  if (!data) return <p className="muted">Loading…</p>;
+  if (!data) return <Loading />;
 
   const { totals } = data;
   return (
@@ -84,6 +83,7 @@ function BudgetBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   );
 }
 
+/** one number in the stats row */
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="stat">
@@ -95,6 +95,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** a label and value pair in a definition list */
 function FragmentRow({ label, value }: { label: string; value: string }) {
   return (
     <>
@@ -106,6 +107,7 @@ function FragmentRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** one traveller: spendable budget meter, cost, paid, balance */
 function MemberRow({ row, flexible, isMe }: { row: MemberMoney; flexible: number | null; isMe: boolean }) {
   const used = flexible ? Math.min(100, (row.flexibleSpent / flexible) * 100) : row.overBudget ? 100 : 0;
   return (
@@ -139,6 +141,7 @@ function MemberRow({ row, flexible, isMe }: { row: MemberMoney; flexible: number
   );
 }
 
+/** who pays whom to settle up */
 function SettleCard({ summary }: { summary: FinanceSummary }) {
   return (
     <section className="card card-strong">

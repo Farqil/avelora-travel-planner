@@ -1,5 +1,6 @@
 import type { ExpenseCategory, PriceLabel, TransportMode, TripRole, TripStatus } from './types';
 
+// labels shown for enum values
 export const STATUS_LABEL: Record<TripStatus, string> = {
   DRAFT: 'Draft',
   PLANNING: 'Planning',
@@ -14,33 +15,35 @@ export const ROLE_LABEL: Record<TripRole, string> = {
   VIEWER: 'Viewer',
 };
 
-/** "2026-12-24" -> a Date at local midnight (not UTC, which could shift the day). */
+/** "2026-12-24" -> a date at local midnight (utc could shift the day) */
 function toDate(value: string): Date {
   const [y, m, d] = value.split('-').map(Number);
   return new Date(y!, m! - 1, d!);
 }
 
+// formatters are built once: creating them is slow
 const dayMonthYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
+/** "24 Dec 2026" */
 export function formatDate(value: string): string {
   return dayMonthYear.format(toDate(value));
 }
 
 const weekdayDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-/** "Sat 16 Jan 2027": for itinerary day headings. */
+/** "Sat 16 Jan 2027", for itinerary day headings */
 export function formatDay(value: string): string {
   return weekdayDate.format(toDate(value)).replace(',', '');
 }
 
-/** "09:00–12:00", "19:00", or "Anytime". */
+/** "09:00–12:00", "19:00" or "Anytime" */
 export function formatTimeRange(start: string | null, end: string | null): string {
   if (!start) return 'Anytime';
   return end ? `${start}–${end}` : start;
 }
 
-/** "24 – 28 Dec 2026", "28 Dec 2026 – 3 Jan 2027", or "From 24 Dec 2026". */
+/** "24 – 28 Dec 2026", "28 Dec 2026 – 3 Jan 2027" or "From 24 Dec 2026" */
 export function formatDateRange(start: string | null, end: string | null): string | null {
   if (!start && !end) return null;
   if (start && !end) return `From ${formatDate(start)}`;
@@ -63,7 +66,7 @@ export function formatDuration(start: string | null, end: string | null): string
   return `${days} ${days === 1 ? 'day' : 'days'} · ${nights} ${nights === 1 ? 'night' : 'nights'}`;
 }
 
-/** Whole days from today until the date; negative when it has passed. */
+/** whole days from today until the date; negative once it has passed */
 export function daysUntil(value: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -103,13 +106,13 @@ export const PRICE_LABEL: Record<PriceLabel, string> = {
   REALTIME: 'Live price',
 };
 
-/** Today's local date as "YYYY-MM-DD" (toISOString would give the UTC date, which can be yesterday in WIB). */
+/** today as "yyyy-mm-dd" in local time (not utc) */
 export function today(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** "Mataram, West Nusa Tenggara, Indonesia" → "Mataram", to keep titles short. */
+/** "Mataram, West Nusa Tenggara, Indonesia" -> "Mataram", for short titles */
 export function cityOf(label: string): string {
   return label.split(',')[0]!.trim();
 }

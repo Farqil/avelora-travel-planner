@@ -1,6 +1,6 @@
 import { ApiError } from '../lib/api';
 
-/** Shows an API error; validation errors (several messages) become a list. */
+/** shows an api error; validation errors (several messages) become a list. */
 export function ErrorAlert({ error }: { error: unknown }) {
   if (!error) return null;
   const messages =

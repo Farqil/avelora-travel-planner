@@ -1,22 +1,15 @@
 import type { AuthResponse } from './types';
 
-/**
- * Small fetch wrapper for the Avelora API.
- *
- * Token handling:
- * - The access token lives only in this module's memory (not localStorage), so injected scripts can't read it
- *   from storage. It is lost on reload, which is why the app calls refreshSession() on start.
- * - The refresh token is an httpOnly cookie the browser sends to /api/auth/* by itself.
- * - When a request gets 401, we refresh once and retry it.
- */
+// small fetch wrapper: token in memory, refresh cookie, one retry on 401
 
 let accessToken: string | null = null;
 
+/** sets or clears the access token sent with every request */
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-/** An error response from the API, with the server's message(s). */
+/** an error response from the api, with the server's message(s) */
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
@@ -28,19 +21,18 @@ export class ApiError extends Error {
   }
 }
 
-/** Called when the session is definitely over (refresh failed), so the app can show the login page. */
+// called when the session is really over, so the app can show the login page
 let onSessionExpired: () => void = () => {};
+
+/** registers what to do when the session expires */
 export function setSessionExpiredHandler(handler: () => void): void {
   onSessionExpired = handler;
 }
 
-/**
- * The refresh request currently in flight, if any.
- * Refresh tokens are single-use (the API rotates them and treats reuse as theft), so two parallel
- * refreshes would log the user out. Every caller shares this one promise instead.
- */
+// one shared refresh in flight: refresh tokens are single-use
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 
+/** swaps the refresh cookie for a new access token; null when logged out */
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshInFlight ??= (async () => {
     try {
@@ -63,64 +55,63 @@ export function refreshSession(): Promise<AuthResponse | null> {
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-  /** Sent as JSON. */
+  // sent as json
   body?: unknown;
-  /** Sent as multipart/form-data (file uploads). */
+  // sent as multipart/form-data (file uploads)
   form?: FormData;
 }
 
+/** calls the api and returns the parsed json; throws ApiError on failure */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const res = await send(path, options);
-
-  // Expired access token: refresh once, then retry the same request.
-  if (res.status === 401 && !path.startsWith('/auth/')) {
-    const session = await refreshSession();
-    if (!session) {
-      onSessionExpired();
-      throw await toApiError(res);
-    }
-    return parse<T>(await send(path, options));
-  }
-  return parse<T>(res);
+  return parse<T>(await sendWithRefresh(path, options));
 }
 
-/** Downloads a file from the API (e.g. the .ics calendar), with the same token refresh as api(). */
+/** downloads a file from the api (e.g. the .ics calendar) with its file name */
 export async function apiDownload(path: string): Promise<{ blob: Blob; fileName: string | null }> {
-  let res = await send(path, {});
-  if (res.status === 401) {
-    const session = await refreshSession();
-    if (!session) {
-      onSessionExpired();
-      throw await toApiError(res);
-    }
-    res = await send(path, {});
-  }
+  const res = await sendWithRefresh(path, {});
   if (!res.ok) throw await toApiError(res);
   const fileName = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? null;
   return { blob: await res.blob(), fileName };
 }
 
-function send(path: string, { method = 'GET', body, form }: RequestOptions): Promise<Response> {
+// sends once; on 401 refreshes the session and retries once
+async function sendWithRefresh(path: string, options: RequestOptions): Promise<Response> {
+  const res = await send(path, options);
+  if (res.status !== 401 || path.startsWith('/auth/')) return res;
+  const session = await refreshSession();
+  if (!session) {
+    onSessionExpired();
+    throw await toApiError(res);
+  }
+  return send(path, options);
+}
+
+// one fetch with the token and json headers; a network failure becomes a readable error
+async function send(path: string, { method = 'GET', body, form }: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-
-  return fetch(`/api${path}`, {
-    method,
-    headers,
-    credentials: 'include',
-    body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
-  });
+  try {
+    return await fetch(`/api${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+    });
+  } catch {
+    throw new ApiError(0, ["Can't reach the server. Check your connection and try again."]);
+  }
 }
 
+// json for a success, ApiError otherwise; 204 has no body
 async function parse<T>(res: Response): Promise<T> {
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
+// nest errors look like { statusCode, message: string | string[], error }
 async function toApiError(res: Response): Promise<ApiError> {
-  // NestJS errors look like { statusCode, message: string | string[], error }.
   try {
     const data = (await res.clone().json()) as { message?: string | string[] };
     const messages = Array.isArray(data.message) ? data.message : [data.message ?? res.statusText];

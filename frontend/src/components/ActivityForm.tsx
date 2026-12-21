@@ -10,14 +10,10 @@ import { PlanForm } from './PlanForm';
 
 const CATEGORY_OPTIONS = SPENDING_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
-/** "" → null, so clearing an optional field clears it in the API too. */
+/** "" → null, so clearing an optional field clears it in the api too. */
 const orNull = (value: string) => value.trim() || null;
 
-/**
- * Adds a planned meal, activity, souvenir or other cost, or edits `item` when one is given.
- * With a day it is also on the itinerary; the time and place are optional (AR-29).
- * Used by both the Planning and the Itinerary tab: they edit the same thing.
- */
+/** add or edit planned spending; shared by the planning and itinerary tabs */
 export function ActivityForm({
   id,
   tripId,
@@ -31,7 +27,7 @@ export function ActivityForm({
   id?: string;
   tripId: string;
   item: SpendingPlan | null;
-  /** Day to start with for a new item, e.g. the day whose "Add" button was pressed. */
+  /** day to start with for a new item, e.g. the day whose "add" button was pressed. */
   defaultDate?: string;
   title?: string;
   submitLabel?: string;
@@ -49,9 +45,10 @@ export function ActivityForm({
   const [notes, setNotes] = useState(item?.notes ?? '');
   const action = useAction();
 
+  // saves: post for a new item, patch for an edit
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    // Times only make sense on a day: clearing the day clears them too.
+    // times only make sense on a day: clearing the day clears them too.
     const start = date ? orNull(startTime) : null;
     const body = {
       category,

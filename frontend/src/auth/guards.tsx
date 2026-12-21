@@ -1,15 +1,17 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './useAuth';
 
+/** shown while the session is being restored */
 function Loading() {
   return (
-    <div className="center-screen">
-      <p className="muted">Loading…</p>
+    <div className="center-screen" role="status">
+      <span className="spinner" aria-hidden="true" />
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }
 
-/** Pages for logged-in users. Others are sent to /login, which brings them back afterwards. */
+/** pages for logged-in users; others go to /login and come back afterwards */
 export function RequireAuth() {
   const { user } = useAuth();
   const location = useLocation();
@@ -18,7 +20,7 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** Login/register pages: a logged-in user goes straight to the app. */
+/** login and register: a logged-in user goes straight to the app */
 export function GuestOnly() {
   const { user } = useAuth();
   if (user === undefined) return <Loading />;

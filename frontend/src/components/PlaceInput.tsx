@@ -11,15 +11,11 @@ interface PlaceInputProps {
   required?: boolean;
   maxLength?: number;
   hint?: string;
-  /** Also suggest whole countries, e.g. for a trip's destination. */
+  /** also suggest whole countries, e.g. for a trip's destination. */
   countries?: boolean;
 }
 
-/**
- * A text field that suggests cities of the whole world, with their province and country (AR-20).
- * Picking a suggestion fills in "Mataram, West Nusa Tenggara, Indonesia". Typing something that is
- * not in the list (an island, an airport) is still allowed.
- */
+/** a text field that suggests world cities as you type; free text is still allowed */
 export function PlaceInput({ label, value, onChange, placeholder, required, maxLength, hint, countries = false }: PlaceInputProps) {
   const id = useId();
   const listId = `${id}-list`;
@@ -28,7 +24,7 @@ export function PlaceInput({ label, value, onChange, placeholder, required, maxL
   const [active, setActive] = useState(-1);
   const query = value.trim();
 
-  // Search 250 ms after the last keystroke.
+  // search 250 ms after the last keystroke.
   useEffect(() => {
     if (!open || query.length < 2) return;
     let current = true;
@@ -48,15 +44,17 @@ export function PlaceInput({ label, value, onChange, placeholder, required, maxL
     };
   }, [open, query, countries]);
 
-  // Only show results that belong to what is in the box now.
+  // only show results that belong to what is in the box now.
   const places = found?.query === query ? found.places : null;
   const showList = open && query.length >= 2 && places !== null;
 
+  // fills the box with the picked place and closes the list
   function choose(place: Place) {
     onChange(place.label);
     setOpen(false);
   }
 
+  // arrows move, enter picks, escape closes
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (!showList || places.length === 0) return;
     if (event.key === 'ArrowDown') {
@@ -66,7 +64,7 @@ export function PlaceInput({ label, value, onChange, placeholder, required, maxL
       event.preventDefault();
       setActive((i) => (i <= 0 ? places.length - 1 : i - 1));
     } else if (event.key === 'Enter' && active >= 0) {
-      // Pick the suggestion instead of submitting the form.
+      // pick the suggestion instead of submitting the form.
       event.preventDefault();
       choose(places[active]!);
     } else if (event.key === 'Escape') {
@@ -110,7 +108,7 @@ export function PlaceInput({ label, value, onChange, placeholder, required, maxL
                   id={`${id}-${i}`}
                   role="option"
                   aria-selected={i === active}
-                  // Keep focus in the input so the list doesn't close before the click lands.
+                  // keep focus in the input so the list doesn't close before the click lands.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(place)}
                 >

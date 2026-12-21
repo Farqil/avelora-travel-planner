@@ -3,7 +3,7 @@ import { useAuth } from '../auth/useAuth';
 import { Avatar } from '../components/Avatar';
 import { Logo } from '../components/Logo';
 
-/** Main navigation from the requirements (section 4): Home, My Trips, Invitations, Profile. */
+/** main navigation: home, my trips, invitations, profile */
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/trips', label: 'My Trips' },
@@ -11,10 +11,12 @@ const NAV = [
   { to: '/profile', label: 'Profile' },
 ];
 
+/** the app shell: sidebar navigation, user menu and the page */
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  // logs out, then the guard sends the user to /login
   async function handleLogout() {
     await logout();
     navigate('/login', { replace: true });
@@ -22,6 +24,10 @@ export function AppLayout() {
 
   return (
     <div className="shell">
+      {/* keyboard users can jump past the navigation */}
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <aside className="sidebar">
         <Logo className="sidebar-logo" />
         <div>
@@ -46,7 +52,7 @@ export function AppLayout() {
           </div>
         )}
       </aside>
-      <main className="content">
+      <main className="content" id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </div>

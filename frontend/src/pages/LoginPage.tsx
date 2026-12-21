@@ -6,6 +6,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { Field } from '../components/Field';
 import { validateEmail } from '../lib/validation';
 
+/** email and password login; goes back to the page that sent the user here */
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ export function LoginPage() {
   const emailError = touched ? validateEmail(email) : null;
   const passwordError = touched && !password ? 'Password is required' : null;
 
+  // checks the form, then logs in
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
@@ -28,7 +30,7 @@ export function LoginPage() {
     setError(null);
     try {
       await login(email, password);
-      // Go back to the page that sent us here, if any.
+      // go back to the page that sent us here, if any.
       const from = (location.state as { from?: string } | null)?.from ?? '/';
       navigate(from, { replace: true });
     } catch (err) {
