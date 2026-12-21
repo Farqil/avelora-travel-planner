@@ -1,7 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { diskStorage } from 'multer';
 
@@ -57,4 +58,15 @@ export function uploadOptions(
 /** The public URL path for a stored file, e.g. "/uploads/avatars/<uuid>.png". */
 export function publicPath(folder: string, file: Express.Multer.File): string {
   return `/uploads/${folder}/${file.filename}`;
+}
+
+/** Removes a file stored earlier (e.g. an old cover or receipt). A missing file is not an error. */
+export async function deleteUpload(url: string | null): Promise<void> {
+  if (!url?.startsWith('/uploads/')) return;
+  const path = join(resolve(process.env.UPLOAD_DIR ?? 'uploads'), url.slice('/uploads/'.length));
+  try {
+    await rm(path, { force: true });
+  } catch (error) {
+    new Logger('Uploads').warn(`Could not delete ${path}: ${String(error)}`);
+  }
 }

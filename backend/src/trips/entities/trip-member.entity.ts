@@ -62,10 +62,6 @@ export class TripMember {
   @Column({ type: 'enum', enum: TripRole, default: TripRole.VIEWER })
   role: TripRole;
 
-  /** Personal budget target in rupiah (AR-32). */
-  @Column({ type: 'integer', default: 0 })
-  budgetTarget: number;
-
   @CreateDateColumn()
   joinedAt: Date;
 

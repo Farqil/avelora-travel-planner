@@ -48,6 +48,13 @@ export class Trip {
   @Column({ type: 'varchar', nullable: true })
   coverUrl: string | null;
 
+  /**
+   * Budget per person in rupiah, the same for every traveller (AR-32). Owners and editors set it on
+   * the Planning tab, and it can't be lower than the planned cost per person. 0 = not set yet.
+   */
+  @Column({ type: 'integer', default: 0 })
+  budgetPerPerson: number;
+
   @Column()
   createdById: string;
 

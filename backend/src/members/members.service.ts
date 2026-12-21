@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -7,6 +8,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Contribution } from '../finance/entities/contribution.entity';
+import { ExpenseShare } from '../finance/entities/expense-share.entity';
+import { Expense } from '../finance/entities/expense.entity';
 import { MailService } from '../mail/mail.service';
 import { roleLabel, TripMember, TripRole } from '../trips/entities/trip-member.entity';
 import { Trip } from '../trips/entities/trip.entity';
@@ -17,7 +21,8 @@ import { CreateGuestDto, UpdateMemberRoleDto } from './dto/member.dto';
  * - add a guest:          OWNER, EDITOR
  * - change a role:        OWNER only, never the owner's own role, never a guest's
  * - remove a member:      OWNER removes anyone but themselves; EDITOR removes guests;
- *                         anyone except the OWNER may leave (remove themselves)
+ *                         anyone except the OWNER may leave (remove themselves);
+ *                         never while the member has expenses or contributions
  */
 @Injectable()
 export class MembersService {
@@ -89,6 +94,18 @@ export class MembersService {
         me.role === TripRole.EDITOR
           ? 'Editors can only remove guests'
           : 'Only the owner can remove members',
+      );
+    }
+
+    // Their money records would lose their owner and every balance would be wrong.
+    const { manager } = this.members;
+    const hasMoney =
+      (await manager.existsBy(Expense, { paidById: member.id })) ||
+      (await manager.existsBy(ExpenseShare, { memberId: member.id })) ||
+      (await manager.existsBy(Contribution, { memberId: member.id }));
+    if (hasMoney) {
+      throw new ConflictException(
+        `${member.displayName} has expenses or contributions in this trip. Delete or move those first`,
       );
     }
 

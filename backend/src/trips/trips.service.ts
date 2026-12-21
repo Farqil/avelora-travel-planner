@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
 import { DataSource, Repository } from 'typeorm';
 import { paginated, Paginated } from '../common/dto/pagination-query.dto';
+import { deleteUpload } from '../common/upload/upload.options';
+import { Contribution } from '../finance/entities/contribution.entity';
+import { Expense } from '../finance/entities/expense.entity';
 import { User } from '../users/entities/user.entity';
 import { CreateTripDto, ListTripsQueryDto, UpdateTripDto } from './dto/trip.dto';
 import { TripMember, TripRole } from './entities/trip-member.entity';
@@ -27,8 +23,6 @@ export interface TripDetail extends Trip {
 
 @Injectable()
 export class TripsService {
-  private readonly logger = new Logger(TripsService.name);
-
   constructor(
     private readonly dataSource: DataSource,
     @InjectRepository(Trip) private readonly trips: Repository<Trip>,
@@ -157,9 +151,21 @@ export class TripsService {
 
   async remove(tripId: string): Promise<void> {
     const trip = await this.trips.findOneByOrFail({ id: tripId });
-    // Members (and later itinerary, expenses...) are deleted by ON DELETE CASCADE.
-    await this.trips.remove(trip);
-    await this.deleteUpload(trip.coverUrl);
+    const receipts = await this.dataSource
+      .getRepository(Expense)
+      .find({ where: { tripId }, select: { receiptUrl: true } });
+
+    await this.dataSource.transaction(async (manager) => {
+      // Money rows first: they point at members, and the database refuses to delete a member
+      // that still has them. Expense shares go with their expense (ON DELETE CASCADE).
+      await manager.delete(Expense, { tripId });
+      await manager.delete(Contribution, { tripId });
+      // Members and invitations are deleted with the trip by ON DELETE CASCADE.
+      await manager.delete(Trip, { id: tripId });
+    });
+
+    await deleteUpload(trip.coverUrl);
+    for (const { receiptUrl } of receipts) await deleteUpload(receiptUrl);
   }
 
   async setCover(tripId: string, myRole: TripRole, coverUrl: string): Promise<TripDetail> {
@@ -167,19 +173,8 @@ export class TripsService {
     const oldCover = trip.coverUrl;
     trip.coverUrl = coverUrl;
     await this.trips.save(trip);
-    await this.deleteUpload(oldCover);
+    await deleteUpload(oldCover);
     return this.findOne(tripId, myRole);
-  }
-
-  /** Removes a file we stored earlier. A missing file is not an error. */
-  private async deleteUpload(url: string | null): Promise<void> {
-    if (!url?.startsWith('/uploads/')) return;
-    const path = join(resolve(process.env.UPLOAD_DIR ?? 'uploads'), url.slice('/uploads/'.length));
-    try {
-      await rm(path, { force: true });
-    } catch (error) {
-      this.logger.warn(`Could not delete ${path}: ${String(error)}`);
-    }
   }
 }
 
