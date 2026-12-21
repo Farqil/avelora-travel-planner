@@ -1,9 +1,9 @@
 import {
   ArrowLeftRight,
+  Moon,
   ArrowRight,
   BedDouble,
   ExternalLink,
-  Moon,
   Pencil,
   Plus,
   Trash2,
@@ -14,11 +14,12 @@ import type { FormEvent, ReactNode } from 'react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Field, SelectField, TextAreaField } from '../components/Field';
 import { PlaceInput } from '../components/PlaceInput';
+import { EditToggle } from '../components/EditToggle';
 import { PlanForm } from '../components/PlanForm';
 import { Segmented } from '../components/Segmented';
 import { TripPage } from '../components/TripPage';
 import { api } from '../lib/api';
-import { CATEGORY_LABEL, cityOf, formatDate, formatDay, PRICE_LABEL, rupiah, TRANSPORT_MODE_LABEL } from '../lib/format';
+import { CATEGORY_LABEL, cityOf, formatDate, PRICE_LABEL, rupiah, TRANSPORT_MODE_LABEL } from '../lib/format';
 import { CATEGORY_ICON, MODE_ICON } from '../lib/icons';
 import { SPENDING_CATEGORIES, TRANSPORT_MODES } from '../lib/types';
 import type {
@@ -34,10 +35,14 @@ import type {
 } from '../lib/types';
 import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
+import { useEditMode } from '../lib/useEditMode';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
 
 const MODE_OPTIONS = TRANSPORT_MODES.map((m) => ({ value: m, label: TRANSPORT_MODE_LABEL[m] }));
+
+// "1500000" -> "1.500.000" for the allocation inputs
+const rupiahDigits = (digits: string) => new Intl.NumberFormat('id-ID').format(Number(digits));
 
 // "" → null, so clearing an optional field clears it in the api too.
 const orNull = (value: string) => value.trim() || null;
@@ -118,6 +123,7 @@ function PlanItem({
   title,
   meta,
   children,
+  footer,
   notes,
   source,
   price,
@@ -132,6 +138,8 @@ function PlanItem({
   title: ReactNode;
   meta: (string | null | false | undefined)[];
   children?: ReactNode;
+  // a full-width row under the item, e.g. the stay dates
+  footer?: ReactNode;
   notes: string | null;
   source?: PriceSource;
   price: string;
@@ -189,6 +197,7 @@ function PlanItem({
           </div>
         )}
       </div>
+      {footer && <div className="plan-footer">{footer}</div>}
     </li>
   );
 }
@@ -197,15 +206,17 @@ function PlanItem({
 function SectionHead({
   title,
   total,
-  canAdd,
-  addLabel,
+  canEdit,
+  editMode,
+  onToggle,
   onAdd,
 }: {
   title: string;
   total: number;
-  canAdd: boolean;
-  addLabel: string;
-  onAdd: () => void;
+  canEdit: boolean;
+  editMode: boolean;
+  onToggle: () => void;
+  onAdd?: () => void;
 }) {
   return (
     <div className="card-title">
@@ -213,14 +224,20 @@ function SectionHead({
         <h3>{title}</h3>
         <span className="muted">{rupiah(total)} per person</span>
       </div>
-      {canAdd && (
-        <button type="button" className="btn btn-ghost btn-small" onClick={onAdd}>
-          <Plus size={16} aria-hidden="true" /> {addLabel}
-        </button>
+      {canEdit && (
+        <div className="row" style={{ gap: 6 }}>
+          {editMode && onAdd && (
+            <button type="button" className="btn btn-ghost btn-small" onClick={onAdd}>
+              <Plus size={16} aria-hidden="true" /> Add
+            </button>
+          )}
+          <EditToggle on={editMode} onToggle={onToggle} />
+        </div>
       )}
     </div>
   );
 }
+
 
 // add/edit state shared by the three sections
 function useEditor<T>() {
@@ -249,6 +266,8 @@ function useEditor<T>() {
 // transport legs with their per-person cost
 function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
   const editor = useEditor<TransportPlan>();
+  // view by default; the pencil shows add, edit and remove
+  const { ref, on: editMode, toggle } = useEditMode<HTMLElement>(editor.close);
   const action = useAction();
   const confirm = useConfirm();
 
@@ -263,13 +282,14 @@ function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
   }
 
   return (
-    <section className="card">
+    <section className="card" ref={ref}>
       <SectionHead
         title="Transport"
         total={plan.fixedPerPerson.transport}
-        canAdd={canEdit && !editor.open}
-        addLabel="Add"
-        onAdd={editor.add}
+        canEdit={canEdit}
+        editMode={editMode}
+        onToggle={toggle}
+        onAdd={editor.open ? undefined : editor.add}
       />
       <ErrorAlert error={action.error} />
       {plan.transports.length === 0 && !editor.open && (
@@ -297,7 +317,7 @@ function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
                 ...(leg.roundTrip ? ['both ways'] : []),
               ]}
               active={editor.editing?.id === leg.id}
-              canEdit={canEdit}
+              canEdit={canEdit && editMode}
               busy={action.busy}
               onEdit={() => editor.edit(leg)}
               onRemove={() => remove(leg)}
@@ -318,7 +338,7 @@ function TransportSection({ tripId, plan, canEdit, onChange }: SectionProps) {
           ))}
         </ul>
       )}
-      {canEdit && editor.open && (
+      {canEdit && editMode && editor.open && (
         <TransportForm
           key={editor.editing?.id ?? 'new'}
           tripId={tripId}
@@ -433,11 +453,9 @@ function TransportForm({
         </>
       )}
       <Field
-        label={roundTrip ? 'Price for both ways (Rp)' : 'Price (Rp)'}
-        type="number"
+        label={roundTrip ? 'Price for both ways' : 'Price'}
+        money
         required
-        min={0}
-        step={1}
         placeholder="800000"
         value={price}
         onChange={(e) => setPrice(e.target.value)}
@@ -465,6 +483,8 @@ function TransportForm({
 // places to stay with nights and per-person cost
 function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
   const editor = useEditor<StayPlan>();
+  // view by default; the pencil shows add, edit and remove
+  const { ref, on: editMode, toggle } = useEditMode<HTMLElement>(editor.close);
   const action = useAction();
   const confirm = useConfirm();
 
@@ -478,13 +498,14 @@ function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
   }
 
   return (
-    <section className="card">
+    <section className="card" ref={ref}>
       <SectionHead
         title="Accommodation"
         total={plan.fixedPerPerson.accommodation}
-        canAdd={canEdit && !editor.open}
-        addLabel="Add"
-        onAdd={editor.add}
+        canEdit={canEdit}
+        editMode={editMode}
+        onToggle={toggle}
+        onAdd={editor.open ? undefined : editor.add}
       />
       <ErrorAlert error={action.error} />
       {plan.stays.length === 0 && !editor.open && <p className="muted">No place to stay yet.</p>}
@@ -494,31 +515,30 @@ function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
             <PlanItem
               key={stay.id}
               icon={BedDouble}
-              title={stay.name}
-              meta={[
-                stay.location,
-                `${stay.rooms} ${stay.rooms === 1 ? 'room' : 'rooms'}`,
-                !!stay.peoplePerRoom && `${stay.peoplePerRoom} per room`,
-                !!stay.peoplePerRoom &&
-                  stay.rooms * stay.peoplePerRoom < plan.travellers &&
-                  `room for ${stay.rooms * stay.peoplePerRoom} of ${plan.travellers}`,
-              ]}
+              title={
+                <>
+                  {stay.name}
+                  <span className="plan-title-sub">
+                    {[stay.location && cityOf(stay.location), stayRooms(stay)].filter(Boolean).join(' · ')}
+                  </span>
+                </>
+              }
+              meta={[]}
               notes={stay.notes}
               source={stay}
               price={rupiah(stay.total)}
-              priceNotes={[`${rupiah(stay.pricePerNight)} / room / night`, `${rupiah(stay.perPerson)} each`]}
+              priceNotes={[`${rupiah(stay.perPerson)} each`]}
               active={editor.editing?.id === stay.id}
-              canEdit={canEdit}
+              canEdit={canEdit && editMode}
               busy={action.busy}
               onEdit={() => editor.edit(stay)}
               onRemove={() => remove(stay)}
-            >
-              <StayRange stay={stay} />
-            </PlanItem>
+              footer={<StayRange stay={stay} />}
+            />
           ))}
         </ul>
       )}
-      {canEdit && editor.open && (
+      {canEdit && editMode && editor.open && (
         <StayForm
           key={editor.editing?.id ?? 'new'}
           tripId={tripId}
@@ -535,30 +555,39 @@ function StaySection({ tripId, plan, canEdit, onChange }: SectionProps) {
   );
 }
 
-// check-in → nights → check-out, like a boarding pass
+// "15 jan" without the year, so the dates fit on one line
+const dayMonth = (date: string) => formatDate(date).replace(/ \d{4}$/, '');
+
+// check-in box → nights → check-out box, all on one line
 function StayRange({ stay }: { stay: StayPlan }) {
-  const { checkIn, checkOut, nights } = stay;
+  const nights = `${stay.nights} ${stay.nights === 1 ? 'night' : 'nights'}`;
   return (
     <div className="stay-range">
       <div className="stay-date">
         <span>Check-in</span>
         <strong>
-          {formatDay(checkIn)}
+          {dayMonth(stay.checkIn)}
           {stay.checkInTime && `, ${stay.checkInTime}`}
         </strong>
       </div>
       <span className="stay-nights">
-        <Moon size={13} aria-hidden="true" /> {nights} {nights === 1 ? 'night' : 'nights'}
+        <Moon size={13} aria-hidden="true" /> {nights}
       </span>
       <div className="stay-date">
         <span>Check-out</span>
         <strong>
-          {formatDay(checkOut)}
+          {dayMonth(stay.checkOut)}
           {stay.checkOutTime && `, ${stay.checkOutTime}`}
         </strong>
       </div>
     </div>
   );
+}
+
+// "2 rooms × 2 people"
+function stayRooms(stay: StayPlan): string {
+  const rooms = `${stay.rooms} ${stay.rooms === 1 ? 'room' : 'rooms'}`;
+  return stay.peoplePerRoom ? `${rooms} × ${stay.peoplePerRoom} people` : rooms;
 }
 
 // add or edit a place to stay, with a live total
@@ -632,11 +661,9 @@ function StayForm({
       <Field label="Check-in" type="date" required value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
       <Field label="Check-out" type="date" required min={checkIn || undefined} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
       <Field
-        label="Price per room per night (Rp)"
-        type="number"
+        label="Price per room per night"
+        money
         required
-        min={0}
-        step={1}
         placeholder="1000000"
         value={pricePerNight}
         onChange={(e) => setPricePerNight(e.target.value)}
@@ -683,6 +710,7 @@ function AllocationSection({ tripId, plan, canEdit, onChange }: SectionProps) {
     >,
   );
   const action = useAction();
+  const { ref, on: editMode, toggle, exit } = useEditMode<HTMLElement>();
 
   // saves every category at once
   async function handleSubmit(event: FormEvent) {
@@ -692,15 +720,17 @@ function AllocationSection({ tripId, plan, canEdit, onChange }: SectionProps) {
       async () => onChange(await api<TripPlan>(`/trips/${tripId}/plan/allocations`, { method: 'PUT', body })),
       'Budget allocation saved',
     );
+    exit();
   }
 
   return (
-    <section className="card">
+    <section className="card" ref={ref}>
       <div className="card-title">
         <div>
           <h3>Budget allocation</h3>
           <span className="muted">{rupiah(plan.spendingPerPerson.total)} per person</span>
         </div>
+        {canEdit && <EditToggle on={editMode} onToggle={toggle} />}
       </div>
       <p className="muted" style={{ marginBottom: 12 }}>
         How much each person sets aside. Prices you add in the itinerary are tracked against it.
@@ -727,17 +757,18 @@ function AllocationSection({ tripId, plan, canEdit, onChange }: SectionProps) {
                     </div>
                   )}
                 </div>
-                {canEdit ? (
-                  <input
-                    className="input alloc-input"
-                    type="number"
-                    min={0}
-                    step={1}
-                    placeholder="0"
-                    aria-label={`${CATEGORY_LABEL[c]} per person (Rp)`}
-                    value={amounts[c]}
-                    onChange={(e) => setAmounts({ ...amounts, [c]: e.target.value })}
-                  />
+                {canEdit && editMode ? (
+                  <div className="money alloc-input">
+                    <span aria-hidden="true">Rp</span>
+                    <input
+                      className="input"
+                      inputMode="numeric"
+                      placeholder="0"
+                      aria-label={`${CATEGORY_LABEL[c]} per person in rupiah`}
+                      value={amounts[c] ? rupiahDigits(amounts[c]) : ''}
+                      onChange={(e) => setAmounts({ ...amounts, [c]: e.target.value.replace(/\D/g, '') })}
+                    />
+                  </div>
                 ) : (
                   <strong className="amount">{rupiah(allocated)}</strong>
                 )}
@@ -745,7 +776,7 @@ function AllocationSection({ tripId, plan, canEdit, onChange }: SectionProps) {
             );
           })}
         </ul>
-        {canEdit && (
+        {canEdit && editMode && (
           <button className="btn" type="submit" disabled={action.busy} style={{ marginTop: 14 }}>
             {action.busy ? 'Saving…' : 'Save allocation'}
           </button>
@@ -816,6 +847,7 @@ function BudgetCard({
 }) {
   const [amount, setAmount] = useState(plan.budgetPerPerson ? String(plan.budgetPerPerson) : '');
   const action = useAction();
+  const { ref, on: editMode, toggle, exit } = useEditMode<HTMLElement>();
 
   // saves the budget; the api refuses one below the plan
   async function handleSubmit(event: FormEvent) {
@@ -826,11 +858,17 @@ function BudgetCard({
       ),
       'Budget saved',
     );
+    exit();
   }
 
   return (
-    <section className="card">
-      <p className="eyebrow">Budget per person</p>
+    <section className="card" ref={ref}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <p className="eyebrow" style={{ margin: 0 }}>
+          Budget per person
+        </p>
+        {canEdit && <EditToggle on={editMode} onToggle={toggle} />}
+      </div>
       <h3 style={{ marginBottom: 6 }}>{plan.budgetPerPerson ? rupiah(plan.budgetPerPerson) : 'Not set yet'}</h3>
       <p className="muted" style={{ marginBottom: 12 }}>
         The same for everyone, and at least the planned cost.
@@ -841,15 +879,13 @@ function BudgetCard({
           trim the plan.
         </div>
       )}
-      {canEdit ? (
+      {canEdit && editMode ? (
         <form className="stack" style={{ gap: 12 }} onSubmit={handleSubmit}>
           <ErrorAlert error={action.error} />
           <Field
-            label="Budget per person (Rp)"
-            type="number"
+            label="Budget per person"
+            money
             required
-            min={0}
-            step={1}
             hint={`At least ${rupiah(plan.plannedPerPerson)}, the planned cost`}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -859,7 +895,7 @@ function BudgetCard({
           </button>
         </form>
       ) : (
-        <p className="muted">The owner and editors set the budget.</p>
+        !canEdit && <p className="muted">The owner and editors set the budget.</p>
       )}
     </section>
   );

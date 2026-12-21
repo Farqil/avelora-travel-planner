@@ -2,6 +2,7 @@ import { CalendarPlus, Clock, CalendarRange, Moon, Plus, Printer, TriangleAlert 
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ActivityForm } from '../components/ActivityForm';
+import { EditToggle } from '../components/EditToggle';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { TripPage } from '../components/TripPage';
 import { api, apiDownload } from '../lib/api';
@@ -10,6 +11,7 @@ import { entryIcon, entryKind, entryLine, entryTime, entryTitle } from '../lib/i
 import type { Itinerary, ItineraryDay, ItineraryEntry, SpendingPlan, TripDetail, TripMember, TripPlan } from '../lib/types';
 import { useConfirm } from '../lib/feedback';
 import { useAction } from '../lib/useAction';
+import { useEditMode } from '../lib/useEditMode';
 import { useApi } from '../lib/useApi';
 import { Loading } from '../components/Loading';
 
@@ -32,6 +34,11 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   const action = useAction();
   const download = useAction();
   const confirm = useConfirm();
+  // view by default; the pencil turns on adding, editing and hotel times
+  const edit = useEditMode<HTMLDivElement>(() => {
+    setEditing(null);
+    setNewDate('');
+  });
 
   const error = itinerary.error ?? plan.error;
   if (error) return <ErrorAlert error={error} />;
@@ -109,7 +116,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
   }
 
   return (
-    <div className="stack-lg">
+    <div className="stack-lg" ref={edit.ref}>
       <div className="itinerary-bar">
         <div className="stats">
           <Stat value={String(days.filter((d) => !d.outsideTrip).length)} label="Days" />
@@ -120,6 +127,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
           />
         </div>
         <div className="row">
+          {canEdit && <EditToggle on={edit.on} onToggle={edit.toggle} />}
           <button className="btn btn-ghost" type="button" disabled={download.busy} onClick={downloadCalendar}>
             <CalendarPlus size={18} aria-hidden="true" />
             {download.busy ? 'Preparing…' : 'Add to calendar'}
@@ -154,7 +162,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
                 key={day.date}
                 tripId={trip.id}
                 day={day}
-                canEdit={canEdit}
+                canEdit={canEdit && edit.on}
                 busy={action.busy}
                 onAdd={startAdd}
                 onEdit={startEdit}
@@ -166,7 +174,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
         </div>
 
         <div className="stack">
-          {canEdit ? (
+          {canEdit && edit.on ? (
             <ActivityForm
               key={editing?.id ?? `new-${formVersion}`}
               id={FORM_ID}
@@ -180,7 +188,11 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
             />
           ) : (
             <section className="card">
-              <p className="muted">The owner and editors build the itinerary. You can print it or add it to your calendar.</p>
+              <p className="muted">
+                {canEdit
+                  ? 'Press the pencil to add activities or change hotel times.'
+                  : 'The owner and editors build the itinerary. You can print it or add it to your calendar.'}
+              </p>
             </section>
           )}
           {unscheduled.length > 0 && (
@@ -201,7 +213,7 @@ function ItineraryBody({ trip, me }: { trip: TripDetail; me: TripMember }) {
                         {entry.perPerson > 0 && ` · ${rupiah(entry.perPerson)} / person`}
                       </span>
                     </span>
-                    {canEdit && (
+                    {canEdit && edit.on && (
                       <button className="btn btn-ghost btn-small" type="button" onClick={() => startEdit(entry.sourceId)}>
                         Schedule
                       </button>

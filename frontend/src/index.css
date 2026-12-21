@@ -1771,6 +1771,12 @@ a.stat:hover {
   font-weight: 600;
 }
 
+.plan-title-sub {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+
 .plan-title svg {
   color: var(--brass-dark);
 }
@@ -1869,10 +1875,12 @@ a.stat:hover {
   color: var(--danger);
 }
 
-/* check-in → nights → check-out */
+/* check-in → nights → check-out, kept on one line */
 .stay-range {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   align-items: center;
   gap: 10px;
   margin-top: 6px;
@@ -1913,6 +1921,48 @@ a.stat:hover {
   font-weight: 600;
 }
 
+/* full-width row under a plan item, past the price column */
+.plan-footer {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.plan-footer .stay-range {
+  margin-top: 0;
+}
+
+/* the three stay boxes never squeeze or wrap */
+.stay-range {
+  gap: 6px;
+}
+
+.stay-range > * {
+  flex: none;
+}
+
+.stay-range .stay-date {
+  padding: 4px 10px;
+}
+
+.stay-nights {
+  white-space: nowrap;
+}
+
+/* the pencil, filled while the card is being edited */
+.edit-toggle.is-on {
+  background: var(--navy);
+  color: #fff;
+}
+
+.edit-toggle.is-on:hover {
+  background: var(--navy-deep);
+  color: #fff;
+}
+
+.stay-date strong {
+  white-space: nowrap;
+}
+
 /* budget allocation rows: icon, tracking meter, amount input */
 .alloc-row {
   display: grid;
@@ -1927,7 +1977,7 @@ a.stat:hover {
   border-bottom: 0;
 }
 
-.alloc-input {
+.alloc-input input {
   min-height: 40px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1950,6 +2000,27 @@ a.stat:hover {
   color: var(--ink);
   font: inherit;
   font-size: 0.85rem;
+}
+
+/* rupiah input with a fixed "Rp" in front */
+.money {
+  position: relative;
+}
+
+.money span {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.field .money input,
+.money .input {
+  padding-left: 42px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* live total under the stay form */

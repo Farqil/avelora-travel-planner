@@ -118,10 +118,8 @@ export function ActivityForm({
         onChange={(e) => setEndTime(e.target.value)}
       />
       <Field
-        label="Estimated price (Rp)"
-        type="number"
-        min={0}
-        step={1}
+        label="Estimated price"
+        money
         placeholder="0 if free"
         value={price}
         onChange={(e) => setPrice(e.target.value)}

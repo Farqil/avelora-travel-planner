@@ -137,7 +137,7 @@ function AddContributionCard({ trip, me, onAdded }: { trip: TripDetail; me: Trip
           onChange={(e) => setMemberId(e.target.value)}
           options={trip.members.map((m) => ({ value: m.id, label: m.id === me.id ? `${m.displayName} (you)` : m.displayName }))}
         />
-        <Field label="Amount (Rp)" type="number" required min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Field label="Amount" money required value={amount} onChange={(e) => setAmount(e.target.value)} />
         <Field label="Date" type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
         <Field label="Note" maxLength={200} placeholder="Transfer to Andi" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="btn" type="submit" disabled={action.busy}>

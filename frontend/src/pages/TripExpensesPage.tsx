@@ -321,11 +321,9 @@ function AddExpenseCard({
         )}
         <Field label="What was it?" required maxLength={120} placeholder="Seafood dinner" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Field
-          label="Amount (Rp)"
-          type="number"
+          label="Amount"
+          money
           required
-          min={1}
-          step={1}
           placeholder="300000"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
