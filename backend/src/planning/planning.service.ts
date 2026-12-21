@@ -72,7 +72,11 @@ export class PlanningService {
       this.stays.find({ where: { tripId }, order: { checkIn: 'ASC', createdAt: 'ASC' } }),
       this.spending.find({
         where: { tripId },
-        order: { date: { direction: 'ASC', nulls: 'LAST' }, createdAt: 'ASC' },
+        order: {
+          date: { direction: 'ASC', nulls: 'LAST' },
+          startTime: { direction: 'ASC', nulls: 'LAST' },
+          createdAt: 'ASC',
+        },
       }),
       this.members.countBy({ tripId }),
     ]);
@@ -161,6 +165,7 @@ export class PlanningService {
   }
 
   async addSpending(tripId: string, dto: CreateSpendingDto): Promise<TripPlan> {
+    assertSchedule(dto);
     await this.spending.save(this.spending.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
@@ -168,6 +173,13 @@ export class PlanningService {
   async updateSpending(tripId: string, id: string, dto: UpdateSpendingDto): Promise<TripPlan> {
     const item = await this.spending.findOneBy({ id, tripId });
     if (!item) throw new NotFoundException('Plan item not found');
+    // Check the day and times as they will be after the update. Not a spread: the DTO carries
+    // every field, undefined when not sent, which would hide the stored value.
+    assertSchedule({
+      date: dto.date !== undefined ? dto.date : item.date,
+      startTime: dto.startTime !== undefined ? dto.startTime : item.startTime,
+      endTime: dto.endTime !== undefined ? dto.endTime : item.endTime,
+    });
     await this.spending.update(item.id, dto);
     return this.getPlan(tripId);
   }
@@ -199,5 +211,14 @@ export class PlanningService {
 function assertStayDates(checkIn: string, checkOut: string): void {
   if (checkOut <= checkIn) {
     throw new BadRequestException(['checkOut must be after checkIn']);
+  }
+}
+
+/** A time needs a day, an end time needs a start time, and the end comes after the start. */
+function assertSchedule(item: { date?: string | null; startTime?: string | null; endTime?: string | null }): void {
+  if (item.startTime && !item.date) throw new BadRequestException(['Pick a day before a time']);
+  if (item.endTime && !item.startTime) throw new BadRequestException(['endTime needs a startTime']);
+  if (item.startTime && item.endTime && item.endTime <= item.startTime) {
+    throw new BadRequestException(['endTime must be after startTime']);
   }
 }

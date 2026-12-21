@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { FinanceModule } from './finance/finance.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { ItineraryModule } from './itinerary/itinerary.module';
 import { MailModule } from './mail/mail.module';
 import { MembersModule } from './members/members.module';
 import { PlacesModule } from './places/places.module';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module';
     InvitationsModule,
     PlanningModule,
     PlacesModule,
+    ItineraryModule,
     FinanceModule,
   ],
   providers: [

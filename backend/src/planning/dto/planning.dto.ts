@@ -21,6 +21,9 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 const DATE_ONLY = { strict: true, strictSeparator: true };
 const DATE_MESSAGE = { message: 'must be a date like 2026-12-24' };
 const MAX_AMOUNT = 1_000_000_000;
+/** 'HH:MM', 00:00 to 23:59. */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TIME_MESSAGE = (field: string) => ({ message: `${field} must be a time like 07:45` });
 
 /**
  * Fields a traveller types in. Price-origin fields (priceLabel, provider...) are not accepted here:
@@ -134,11 +137,26 @@ export class CreateSpendingDto {
   date?: string | null;
 
   @IsOptional()
+  @Matches(TIME, TIME_MESSAGE('startTime'))
+  startTime?: string | null;
+
+  @IsOptional()
+  @Matches(TIME, TIME_MESSAGE('endTime'))
+  endTime?: string | null;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(200)
+  place?: string | null;
+
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @MaxLength(1000)
   notes?: string | null;
 
+  /** 0 for free things. */
   @IsInt()
   @Min(0)
   @Max(MAX_AMOUNT)
@@ -185,6 +203,9 @@ export class UpdateSpendingDto {
   @IsOptional() @IsIn(SPENDING_CATEGORIES) category?: SpendingCategory;
   @IsOptional() @Transform(trim) @IsString() @Length(1, 120) title?: string;
   @IsOptional() @IsISO8601(DATE_ONLY, DATE_MESSAGE) @Length(10, 10, DATE_MESSAGE) date?: string | null;
+  @IsOptional() @Matches(TIME, TIME_MESSAGE('startTime')) startTime?: string | null;
+  @IsOptional() @Matches(TIME, TIME_MESSAGE('endTime')) endTime?: string | null;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(200) place?: string | null;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(1000) notes?: string | null;
   @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT) price?: number;
   @IsOptional() @IsEnum(Pricing) pricing?: Pricing;
