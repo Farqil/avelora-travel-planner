@@ -3,14 +3,16 @@ interface PaginationProps {
   totalPages: number;
   total: number;
   onChange: (page: number) => void;
+  /** What is counted, singular and plural. */
+  noun?: [string, string];
 }
 
-export function Pagination({ page, totalPages, total, onChange }: PaginationProps) {
+export function Pagination({ page, totalPages, total, onChange, noun = ['trip', 'trips'] }: PaginationProps) {
   if (total === 0) return null;
   return (
     <nav className="pagination" aria-label="Pagination">
       <span className="muted">
-        Page {page} of {Math.max(totalPages, 1)} · {total} {total === 1 ? 'trip' : 'trips'}
+        Page {page} of {Math.max(totalPages, 1)} · {total} {total === 1 ? noun[0] : noun[1]}
       </span>
       <div className="row">
         <button className="btn btn-ghost btn-small" disabled={page <= 1} onClick={() => onChange(page - 1)}>

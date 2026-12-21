@@ -8,9 +8,10 @@ import { TripCover } from './TripCover';
 const TABS = [
   { label: 'Overview', path: '' },
   { label: 'Itinerary' },
-  { label: 'Budget' },
-  { label: 'Expenses' },
-  { label: 'Contributions' },
+  { label: 'Planning', path: '/planning' },
+  { label: 'Budget', path: '/budget' },
+  { label: 'Expenses', path: '/expenses' },
+  { label: 'Contributions', path: '/contributions' },
   { label: 'Members', path: '/members' },
 ];
 

@@ -1,4 +1,4 @@
-import type { TripRole, TripStatus } from './types';
+import type { ExpenseCategory, PriceLabel, TransportMode, TripRole, TripStatus } from './types';
 
 export const STATUS_LABEL: Record<TripStatus, string> = {
   DRAFT: 'Draft',
@@ -55,4 +55,43 @@ export function daysUntil(value: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return Math.round((toDate(value).getTime() - today.getTime()) / 86_400_000);
+}
+
+const rupiahFormat = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+
+/** 1500000 -> "Rp 1.500.000" */
+export function rupiah(amount: number): string {
+  return rupiahFormat.format(amount);
+}
+
+export const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
+  TRANSPORT: 'Transport',
+  ACCOMMODATION: 'Accommodation',
+  FOOD: 'Food',
+  ACTIVITY: 'Activity',
+  SOUVENIR: 'Souvenir',
+  OTHER: 'Other',
+};
+
+export const TRANSPORT_MODE_LABEL: Record<TransportMode, string> = {
+  PLANE: 'Plane',
+  TRAIN: 'Train',
+  BUS: 'Bus',
+  FERRY: 'Ferry',
+  CAR: 'Car',
+  MOTORBIKE: 'Motorbike',
+  OTHER: 'Other',
+};
+
+export const PRICE_LABEL: Record<PriceLabel, string> = {
+  OWN_QUOTE: 'My own quote',
+  INDICATIVE: 'Indicative price',
+  SAMPLE: 'Sample price',
+  REALTIME: 'Live price',
+};
+
+/** Today's local date as "YYYY-MM-DD" (toISOString would give the UTC date, which can be yesterday in WIB). */
+export function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

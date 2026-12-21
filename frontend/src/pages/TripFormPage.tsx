@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Field, SelectField, TextAreaField } from '../components/Field';
+import { PlaceInput } from '../components/PlaceInput';
 import { api } from '../lib/api';
 import { formatDuration, STATUS_LABEL } from '../lib/format';
 import { TRIP_STATUSES } from '../lib/types';
@@ -163,13 +164,20 @@ function TripFormInner({ trip }: { trip?: TripDetail }) {
             <span className="muted">02</span>
           </div>
           <div className="form-grid">
-            <Field label="Departing from" placeholder="Surabaya" value={form.origin} onChange={update('origin')} maxLength={120} />
-            <Field
-              label="Destination (city or country)"
-              placeholder="Bali, Indonesia"
-              value={form.destination}
-              onChange={update('destination')}
+            <PlaceInput
+              label="Departing from"
+              placeholder="Search a city: Surabaya"
+              value={form.origin}
+              onChange={(origin) => setForm({ ...form, origin })}
               maxLength={120}
+            />
+            <PlaceInput
+              label="Destination (city or country)"
+              placeholder="Search a city or country: Bali"
+              value={form.destination}
+              onChange={(destination) => setForm({ ...form, destination })}
+              maxLength={120}
+              countries
             />
             <Field label="Departure date" type="date" value={form.startDate} onChange={update('startDate')} />
             <Field
