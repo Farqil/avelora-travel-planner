@@ -122,7 +122,7 @@ export function buildCalendar(
           ];
       lines.push(
         ...event([
-          `UID:${entry.kind}-${entry.sourceId}@avelora`,
+          `UID:${entry.kind}-${entry.sourceId}${entry.returnLeg ? '-return' : ''}@avelora`,
           stamp,
           ...when,
           `SUMMARY:${escapeText(summary)}`,

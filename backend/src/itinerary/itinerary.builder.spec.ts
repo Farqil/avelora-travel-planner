@@ -30,6 +30,8 @@ const stay = (over: Partial<StayView>) =>
     location: 'Senggigi',
     checkIn: '2027-01-15',
     checkOut: '2027-01-17',
+    checkInTime: null,
+    checkOutTime: null,
     ...over,
   }) as StayView;
 const activity = (over: Partial<SpendingView>) =>

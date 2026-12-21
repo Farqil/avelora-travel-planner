@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { deleteUpload } from '../common/upload/upload.options';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { TripMember } from '../trips/entities/trip-member.entity';
 import { User } from './entities/user.entity';
 
 // reads and updates user accounts
@@ -49,7 +50,16 @@ export class UsersService {
   async updateProfile(id: string, dto: UpdateProfileDto): Promise<User> {
     const user = await this.findById(id);
     Object.assign(user, dto);
-    return this.users.save(user);
+    const saved = await this.users.save(user);
+    // the name shown in every trip follows the profile
+    if (dto.name) {
+      await this.users.manager.update(
+        TripMember,
+        { userId: id },
+        { displayName: dto.name },
+      );
+    }
+    return saved;
   }
 
   // stores a new avatar and deletes the old file

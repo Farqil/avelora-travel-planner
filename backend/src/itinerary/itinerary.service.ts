@@ -83,7 +83,7 @@ export class ItineraryService {
       travellers: plan.travellers,
       days,
       unscheduled,
-      spendingPerPerson: plan.spendingPerPerson.total,
+      spendingPerPerson: plan.scheduledPerPerson.total,
     };
     return { itinerary, plan };
   }

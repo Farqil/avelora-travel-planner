@@ -25,6 +25,8 @@ export interface ItineraryEntry {
   notes: string | null;
   // cost for one traveller; check-in/out are 0 (the stay is counted once, in the plan)
   perPerson: number;
+  // the way back of a round trip (same source, no extra cost)
+  returnLeg: boolean;
   // its time clashes with another entry that day
   overlaps: boolean;
 }
@@ -121,6 +123,7 @@ export function buildItinerary(input: ItineraryInput): {
     notes: null,
     perPerson: 0,
     overlaps: false,
+    returnLeg: false,
   };
 
   // transport legs on their departure day
@@ -139,23 +142,39 @@ export function buildItinerary(input: ItineraryInput): {
       notes: leg.notes,
       perPerson: leg.perPerson,
     });
+    // a round trip adds the way back on its own day
+    if (leg.roundTrip && leg.returnDate) {
+      add(leg.returnDate, {
+        ...base,
+        kind: 'transport',
+        sourceId: leg.id,
+        startTime: leg.returnTime,
+        title: `${leg.destination} → ${leg.origin}`,
+        mode: leg.mode,
+        category: ExpenseCategory.TRANSPORT,
+        place: leg.destination,
+        detail: leg.operator,
+        returnLeg: true,
+      });
+    }
   }
   // a check-in and a check-out line per stay
   for (const stay of input.stays) {
     const common = {
       ...base,
       sourceId: stay.id,
-      startTime: null,
       category: ExpenseCategory.ACCOMMODATION,
       place: stay.location,
     };
     add(stay.checkIn, {
       ...common,
+      startTime: stay.checkInTime,
       kind: 'check-in',
       title: `Check in: ${stay.name}`,
     });
     add(stay.checkOut, {
       ...common,
+      startTime: stay.checkOutTime,
       kind: 'check-out',
       title: `Check out: ${stay.name}`,
     });

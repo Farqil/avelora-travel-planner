@@ -200,7 +200,56 @@ describe('Itinerary (e2e)', () => {
         .get(`/api/trips/${tripId}/plan`)
         .set(...bearer(viewer.accessToken))
         .expect(200);
-      expect(plan.body.spendingPerPerson.total).toBe(450_000);
+      expect(plan.body.scheduledPerPerson.total).toBe(450_000);
+    });
+
+    it('shows the hotel check-in and check-out times', async () => {
+      const plan = await api()
+        .get(`/api/trips/${tripId}/plan`)
+        .set(...bearer(owner.accessToken));
+      const stayId = plan.body.stays[0].id as string;
+      await api()
+        .patch(`/api/trips/${tripId}/plan/stays/${stayId}`)
+        .set(...bearer(editor.accessToken))
+        .send({ checkInTime: '14:00', checkOutTime: '12:00', peoplePerRoom: 2 })
+        .expect(200);
+      const days = (await getItinerary(owner).expect(200)).body.days;
+      expect(
+        days[0].entries.find((e: { kind: string }) => e.kind === 'check-in')
+          .startTime,
+      ).toBe('14:00');
+      expect(
+        days[2].entries.find((e: { kind: string }) => e.kind === 'check-out')
+          .startTime,
+      ).toBe('12:00');
+    });
+
+    it('puts the way back of a round trip on its own day', async () => {
+      await api()
+        .post(`/api/trips/${tripId}/plan/transports`)
+        .set(...bearer(owner.accessToken))
+        .send({
+          mode: 'FERRY',
+          origin: 'Bangsal',
+          destination: 'Gili Trawangan',
+          departureDate: '2027-01-16',
+          departureTime: '07:00',
+          roundTrip: true,
+          returnDate: '2027-01-17',
+          returnTime: '16:00',
+          price: 200_000,
+          pricing: 'PER_PERSON',
+        })
+        .expect(201);
+      const days = (await getItinerary(owner).expect(200)).body.days;
+      const back = days[2].entries.find(
+        (e: { returnLeg: boolean }) => e.returnLeg,
+      );
+      expect(back).toMatchObject({
+        title: 'Gili Trawangan → Bangsal',
+        startTime: '16:00',
+        perPerson: 0,
+      });
     });
 
     it('flags activities whose times overlap', async () => {

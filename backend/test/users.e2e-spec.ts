@@ -60,6 +60,25 @@ describe('Users / profile (e2e)', () => {
   });
 
   describe('PATCH /api/users/me', () => {
+    it('renames the user in every trip they are in', async () => {
+      const server = app.getHttpServer();
+      const trip = await request(server)
+        .post('/api/trips')
+        .set(...bearer(user.accessToken))
+        .send({ title: 'Bali trip' })
+        .expect(201);
+      await request(server)
+        .patch('/api/users/me')
+        .set(...bearer(user.accessToken))
+        .send({ name: 'Andi Pratama' })
+        .expect(200);
+      const res = await request(server)
+        .get(`/api/trips/${trip.body.id}`)
+        .set(...bearer(user.accessToken))
+        .expect(200);
+      expect(res.body.members[0].displayName).toBe('Andi Pratama');
+    });
+
     it('updates name, phone and home city (200)', async () => {
       const res = await request(app.getHttpServer())
         .patch('/api/users/me')

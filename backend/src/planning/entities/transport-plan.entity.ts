@@ -51,6 +51,16 @@ export class TransportPlan extends PriceSource {
   @Column({ type: 'varchar', length: 5, nullable: true })
   departureTime: string | null;
 
+  // round trip (pp): the price covers both ways, and the way back has its own day and time
+  @Column({ default: false })
+  roundTrip: boolean;
+
+  @Column({ type: 'date', nullable: true })
+  returnDate: string | null;
+
+  @Column({ type: 'varchar', length: 5, nullable: true })
+  returnTime: string | null;
+
   // airline or company and number, e.g. "Lion Air JT-650"
   @Column({ type: 'varchar', length: 100, nullable: true })
   operator: string | null;

@@ -147,6 +147,13 @@ describe('Planning: transport, accommodation, spending and budget per person (e2
         OTHER: 0,
         total: 0,
       },
+      scheduledPerPerson: {
+        FOOD: 0,
+        ACTIVITY: 0,
+        SOUVENIR: 0,
+        OTHER: 0,
+        total: 0,
+      },
       plannedPerPerson: 0,
       budgetPerPerson: 0,
       flexiblePerPerson: null,
@@ -184,6 +191,47 @@ describe('Planning: transport, accommodation, spending and budget per person (e2
         accommodation: 0,
         total: 900_000,
       });
+    });
+
+    it('plans a round trip (pp) with one price and a way back', async () => {
+      const res = await addTransport(owner, {
+        ...flight,
+        roundTrip: true,
+        returnDate: '2027-01-13',
+        returnTime: '18:30',
+        price: 1_500_000,
+      }).expect(201);
+      expect(res.body.transports[0]).toMatchObject({
+        roundTrip: true,
+        returnDate: '2027-01-13',
+        returnTime: '18:30',
+        perPerson: 1_500_000,
+      });
+      const id = res.body.transports[0].id as string;
+      const patch = (body: Record<string, unknown>) =>
+        api()
+          .patch(`/api/trips/${tripId}/plan/transports/${id}`)
+          .set(...bearer(owner.accessToken))
+          .send(body);
+      // back before the way there
+      await patch({ returnDate: '2027-01-09' }).expect(400);
+      // one way again clears the way back
+      const oneWay = await patch({ roundTrip: false }).expect(200);
+      expect(oneWay.body.transports[0]).toMatchObject({
+        roundTrip: false,
+        returnDate: null,
+        returnTime: null,
+      });
+    });
+
+    it.each([
+      ['a return date without a round trip', { returnDate: '2027-01-13' }],
+      [
+        'a return time without a return date',
+        { roundTrip: true, returnTime: '18:00' },
+      ],
+    ])('rejects %s (400)', async (_label, extra) => {
+      await addTransport(owner, { ...flight, ...extra }).expect(400);
     });
 
     it('updates and deletes a leg', async () => {
@@ -340,14 +388,15 @@ describe('Planning: transport, accommodation, spending and budget per person (e2
         perPerson: 150_000,
       });
       expect(res.body.spending[1].perPerson).toBe(100_000);
-      expect(res.body.spendingPerPerson).toEqual({
+      // activities are tracked, not part of the plan: the plan is the allocation
+      expect(res.body.scheduledPerPerson).toEqual({
         FOOD: 150_000,
         ACTIVITY: 100_000,
         SOUVENIR: 200_000,
         OTHER: 0,
         total: 450_000,
       });
-      expect(res.body.plannedPerPerson).toBe(450_000);
+      expect(res.body.plannedPerPerson).toBe(0);
       // not part of the fixed cost.
       expect(res.body.fixedPerPerson.total).toBe(0);
     });
@@ -372,7 +421,7 @@ describe('Planning: transport, accommodation, spending and budget per person (e2
         date: null,
         title: 'Seafood dinner',
       });
-      expect(updated.body.spendingPerPerson).toMatchObject({
+      expect(updated.body.scheduledPerPerson).toMatchObject({
         FOOD: 0,
         OTHER: 200_000,
       });
@@ -411,13 +460,42 @@ describe('Planning: transport, accommodation, spending and budget per person (e2
     await api().get(`/api/trips/${tripId}/plan`).expect(401);
   });
 
+  describe('PUT /api/trips/:tripId/plan/allocations', () => {
+    it('sets the budget per category and keeps the others', async () => {
+      const put = (body: Record<string, unknown>) =>
+        api()
+          .put(`/api/trips/${tripId}/plan/allocations`)
+          .set(...bearer(owner.accessToken))
+          .send(body);
+      await put({ FOOD: 500_000, SOUVENIR: 200_000 }).expect(200);
+      const res = await put({ FOOD: 400_000 }).expect(200);
+      expect(res.body.spendingPerPerson).toEqual({
+        FOOD: 400_000,
+        ACTIVITY: 0,
+        SOUVENIR: 200_000,
+        OTHER: 0,
+        total: 600_000,
+      });
+      expect(res.body.plannedPerPerson).toBe(600_000);
+      await put({ FOOD: -1 }).expect(400);
+      await api()
+        .put(`/api/trips/${tripId}/plan/allocations`)
+        .set(...bearer(viewer.accessToken))
+        .send({ FOOD: 1 })
+        .expect(403);
+    });
+  });
+
   describe('PATCH /api/trips/:tripId/budget', () => {
     beforeEach(async () => {
       await addTransport(owner, flight).expect(201);
       await addStay(owner, villa).expect(201);
-      await addSpending(owner, dinner).expect(201);
-      await addSpending(owner, boat).expect(201);
-      // per person: fixed 1.550.000 + spending 250.000 = plan 1.800.000
+      await api()
+        .put(`/api/trips/${tripId}/plan/allocations`)
+        .set(...bearer(owner.accessToken))
+        .send({ FOOD: 150_000, ACTIVITY: 100_000 })
+        .expect(200);
+      // per person: fixed 1.550.000 + allocation 250.000 = plan 1.800.000
     });
 
     it('sets one budget for everyone; only what is left after transport and accommodation is spendable (200)', async () => {

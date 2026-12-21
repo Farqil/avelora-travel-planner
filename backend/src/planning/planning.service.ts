@@ -13,6 +13,7 @@ import {
   CreateSpendingDto,
   CreateStayDto,
   CreateTransportDto,
+  SetAllocationsDto,
   SetBudgetDto,
   UpdateSpendingDto,
   UpdateStayDto,
@@ -23,6 +24,7 @@ import {
   SpendingCategory,
   SpendingPlan,
 } from './entities/spending-plan.entity';
+import { BudgetAllocation } from './entities/budget-allocation.entity';
 import { StayPlan } from './entities/stay-plan.entity';
 import { TransportPlan } from './entities/transport-plan.entity';
 import {
@@ -50,8 +52,10 @@ export interface TripPlan {
   travellers: number;
   // transport + accommodation: the fixed cost (ar-34)
   fixedPerPerson: { transport: number; accommodation: number; total: number };
-  // planned spending by category (ar-33)
+  // budget set aside per category: food, activities, souvenirs, other (ar-33)
   spendingPerPerson: Record<SpendingCategory, number> & { total: number };
+  // what the itinerary's activities cost per category, to track against the allocation
+  scheduledPerPerson: Record<SpendingCategory, number> & { total: number };
   // fixed + spending: the budget can't be lower (ar-32, ar-34)
   plannedPerPerson: number;
   // the same for everyone; 0 = not set
@@ -62,6 +66,30 @@ export interface TripPlan {
   unplannedPerPerson: number | null;
   // the plan grew past the budget after it was set (ar-35)
   budgetBelowPlan: boolean;
+}
+
+// the way back needs a round trip, and can't be before the way there
+function assertReturn(leg: {
+  roundTrip?: boolean;
+  departureDate?: string | null;
+  returnDate?: string | null;
+  returnTime?: string | null;
+}): void {
+  if (!leg.roundTrip && (leg.returnDate || leg.returnTime)) {
+    throw new BadRequestException(['A return date needs roundTrip: true']);
+  }
+  if (leg.returnTime && !leg.returnDate) {
+    throw new BadRequestException(['Pick a return day before a return time']);
+  }
+  if (
+    leg.departureDate &&
+    leg.returnDate &&
+    leg.returnDate < leg.departureDate
+  ) {
+    throw new BadRequestException([
+      'returnDate must be on or after departureDate',
+    ]);
+  }
 }
 
 // at least one night: check-out after check-in
@@ -101,6 +129,8 @@ export class PlanningService {
     @InjectRepository(SpendingPlan)
     private readonly spending: Repository<SpendingPlan>,
     @InjectRepository(Trip) private readonly trips: Repository<Trip>,
+    @InjectRepository(BudgetAllocation)
+    private readonly allocations: Repository<BudgetAllocation>,
     @InjectRepository(TripMember)
     private readonly members: Repository<TripMember>,
   ) {}
@@ -131,6 +161,7 @@ export class PlanningService {
       }),
       this.members.countBy({ tripId }),
     ]);
+    const allocations = await this.allocations.findBy({ tripId });
 
     // per-person cost of every row
     const transportViews = transports.map((leg) =>
@@ -152,13 +183,20 @@ export class PlanningService {
     const accommodation = stayViews.reduce((sum, s) => sum + s.perPerson, 0);
     const fixed = transport + accommodation;
 
-    // planned spending per category
-    const byCategory = Object.fromEntries(
-      SPENDING_CATEGORIES.map((c) => [c, 0]),
-    ) as Record<SpendingCategory, number>;
+    // allocation per category, and what the itinerary's activities cost
+    const zero = () =>
+      Object.fromEntries(SPENDING_CATEGORIES.map((c) => [c, 0])) as Record<
+        SpendingCategory,
+        number
+      >;
+    const byCategory = zero();
+    for (const a of allocations) byCategory[a.category] = a.amountPerPerson;
+    const scheduled = zero();
     for (const item of spendingViews)
-      byCategory[item.category] += item.perPerson;
-    const planned = SPENDING_CATEGORIES.reduce((s, c) => s + byCategory[c], 0);
+      scheduled[item.category] += item.perPerson;
+    const sum = (r: Record<SpendingCategory, number>) =>
+      SPENDING_CATEGORIES.reduce((s, c) => s + r[c], 0);
+    const planned = sum(byCategory);
 
     const budget = trip.budgetPerPerson;
     const flexible = budget > 0 ? budget - fixed : null;
@@ -170,6 +208,7 @@ export class PlanningService {
       travellers,
       fixedPerPerson: { transport, accommodation, total: fixed },
       spendingPerPerson: { ...byCategory, total: planned },
+      scheduledPerPerson: { ...scheduled, total: sum(scheduled) },
       plannedPerPerson: fixed + planned,
       budgetPerPerson: budget,
       flexiblePerPerson: flexible,
@@ -185,6 +224,7 @@ export class PlanningService {
     tripId: string,
     dto: CreateTransportDto,
   ): Promise<TripPlan> {
+    assertReturn(dto);
     await this.transports.save(this.transports.create({ ...dto, tripId }));
     return this.getPlan(tripId);
   }
@@ -196,7 +236,18 @@ export class PlanningService {
     dto: UpdateTransportDto,
   ): Promise<TripPlan> {
     const leg = await this.findOr404(this.transports, tripId, id, 'Transport');
-    await this.patch(this.transports, leg.id, dto);
+    // turning a round trip off also clears the way back
+    const changes =
+      dto.roundTrip === false
+        ? { ...dto, returnDate: null, returnTime: null }
+        : dto;
+    assertReturn({
+      roundTrip: patched(changes.roundTrip, leg.roundTrip),
+      departureDate: patched(changes.departureDate, leg.departureDate),
+      returnDate: patched(changes.returnDate, leg.returnDate),
+      returnTime: patched(changes.returnTime, leg.returnTime),
+    });
+    await this.patch(this.transports, leg.id, changes);
     return this.getPlan(tripId);
   }
 
@@ -264,6 +315,19 @@ export class PlanningService {
   async removeSpending(tripId: string, id: string): Promise<TripPlan> {
     const item = await this.findOr404(this.spending, tripId, id, 'Plan item');
     await this.spending.delete(item.id);
+    return this.getPlan(tripId);
+  }
+
+  // sets the budget per person for each spending category
+  async setAllocations(
+    tripId: string,
+    dto: SetAllocationsDto,
+  ): Promise<TripPlan> {
+    const rows = SPENDING_CATEGORIES.filter((c) => dto[c] !== undefined).map(
+      (category) => ({ tripId, category, amountPerPerson: dto[category]! }),
+    );
+    if (rows.length)
+      await this.allocations.upsert(rows, ['tripId', 'category']);
     return this.getPlan(tripId);
   }
 

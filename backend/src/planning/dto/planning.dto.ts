@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
@@ -60,6 +61,20 @@ export class CreateTransportDto {
   @Matches(TIME, TIME_MESSAGE('departureTime'))
   departureTime?: string | null;
 
+  // round trip (pp): one price for both ways, with an optional day and time back
+  @IsOptional()
+  @IsBoolean()
+  roundTrip?: boolean;
+
+  @IsOptional()
+  @IsISO8601(DATE_ONLY, DATE_MESSAGE)
+  @Length(10, 10, DATE_MESSAGE)
+  returnDate?: string | null;
+
+  @IsOptional()
+  @Matches(TIME, TIME_MESSAGE('returnTime'))
+  returnTime?: string | null;
+
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -112,6 +127,20 @@ export class CreateStayDto {
   @Min(1)
   @Max(50)
   rooms?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  peoplePerRoom?: number | null;
+
+  @IsOptional()
+  @Matches(TIME, TIME_MESSAGE('checkInTime'))
+  checkInTime?: string | null;
+
+  @IsOptional()
+  @Matches(TIME, TIME_MESSAGE('checkOutTime'))
+  checkOutTime?: string | null;
 
   @IsInt()
   @Min(0)
@@ -192,6 +221,13 @@ export class UpdateTransportDto {
   departureDate?: string | null;
   @IsOptional() @Matches(TIME, TIME_MESSAGE('departureTime')) departureTime?:
     string | null;
+  @IsOptional() @IsBoolean() roundTrip?: boolean;
+  @IsOptional()
+  @IsISO8601(DATE_ONLY, DATE_MESSAGE)
+  @Length(10, 10, DATE_MESSAGE)
+  returnDate?: string | null;
+  @IsOptional() @Matches(TIME, TIME_MESSAGE('returnTime')) returnTime?:
+    string | null;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100) operator?:
     string | null;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(1000) notes?:
@@ -225,6 +261,11 @@ export class UpdateStayDto {
   @IsUrl({ require_protocol: true }, URL_MESSAGE)
   @MaxLength(500)
   bookingUrl?: string | null;
+  @IsOptional() @IsInt() @Min(1) @Max(20) peoplePerRoom?: number | null;
+  @IsOptional() @Matches(TIME, TIME_MESSAGE('checkInTime')) checkInTime?:
+    string | null;
+  @IsOptional() @Matches(TIME, TIME_MESSAGE('checkOutTime')) checkOutTime?:
+    string | null;
 }
 
 // patch body for planned spending: the same fields, all optional
@@ -252,4 +293,12 @@ export class SetBudgetDto {
   @Min(0)
   @Max(MAX_AMOUNT)
   budgetPerPerson: number;
+}
+
+// put /trips/:tripId/plan/allocations body: budget per person per category
+export class SetAllocationsDto {
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT) FOOD?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT) ACTIVITY?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT) SOUVENIR?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT) OTHER?: number;
 }

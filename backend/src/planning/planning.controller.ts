@@ -1,5 +1,6 @@
 import {
   Body,
+  Put,
   Controller,
   Delete,
   Get,
@@ -16,6 +17,7 @@ import {
   CreateSpendingDto,
   CreateStayDto,
   CreateTransportDto,
+  SetAllocationsDto,
   SetBudgetDto,
   UpdateSpendingDto,
   UpdateStayDto,
@@ -98,7 +100,17 @@ export class PlanningController {
     return this.planningService.removeStay(me.tripId, id);
   }
 
-  // ---- food, activities and more (also the itinerary's activities) ----
+  // put /api/trips/:tripId/plan/allocations: budget per person per category
+  @Put('plan/allocations')
+  @MinTripRole(TripRole.EDITOR)
+  setAllocations(
+    @CurrentMember() me: TripMember,
+    @Body() dto: SetAllocationsDto,
+  ) {
+    return this.planningService.setAllocations(me.tripId, dto);
+  }
+
+  // ---- itinerary activities (scheduled, optionally priced) ----
 
   // post /api/trips/:tripId/plan/spending
   @Post('plan/spending')

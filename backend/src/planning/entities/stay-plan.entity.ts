@@ -39,6 +39,17 @@ export class StayPlan extends PriceSource {
   @Column({ type: 'integer', default: 1 })
   rooms: number;
 
+  // how many people share one room
+  @Column({ type: 'integer', nullable: true })
+  peoplePerRoom: number | null;
+
+  // 'hh:mm' check-in and check-out times, shown on the itinerary
+  @Column({ type: 'varchar', length: 5, nullable: true })
+  checkInTime: string | null;
+
+  @Column({ type: 'varchar', length: 5, nullable: true })
+  checkOutTime: string | null;
+
   // whole rupiah, one room for one night
   @Column({ type: 'integer' })
   pricePerNight: number;

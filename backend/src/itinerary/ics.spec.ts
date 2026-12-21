@@ -16,6 +16,7 @@ const entry = (over: Partial<ItineraryEntry>): ItineraryEntry => ({
   notes: null,
   perPerson: 0,
   overlaps: false,
+  returnLeg: false,
   ...over,
 });
 const day = (date: string, entries: ItineraryEntry[]): ItineraryDay => ({
